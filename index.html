@@ -1,0 +1,1767 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Photorealistic ChemLab · 실사형 화학 실험실</title>
+<meta name="claude:search" content="실사풍 화학 실험실과 반응 시뮬레이터입니다. 시약을 직접 조합하거나 반응 도감에서 반응식을 골라 비커, 플라스크, 도가니 속 반응 애니메이션을 관찰하고, 118개 원소 주기율표와 불꽃 반응, 희귀 원소 추출기를 사용할 수 있습니다. 어두운 실험대 위 유리 기구를 캔버스로 그린 화학 교육용 게임, chemistry lab simulator.">
+<style>
+:root{--bg:#111315;--panel:#1a1d20;--panel2:#22262a;--line:#31363b;--text:#e7e4dd;--mute:#989ea5;--accent:#d3a04a;--ok:#7fb88a;--warn:#d98f4e;--bad:#c9635c;--blue:#7fa6c9}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;font-size:13px;line-height:1.5}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 10px;transition:background .15s,border-color .15s}
+button:hover{background:#2b3035;border-color:#474e55}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:#3a2f1a;border-color:#7a5f2c;color:#f3ddb0}
+button.primary:hover{background:#4a3b20}
+button.on{background:#2c3a32;border-color:#4f7a5e;color:#cfe8d5}
+select{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+header{display:flex;align-items:center;gap:16px;padding:8px 16px;border-bottom:1px solid var(--line);background:#16181b;flex-wrap:wrap}
+.brand{font-weight:700;letter-spacing:.02em;font-size:15px}
+.brand small{font-weight:400;color:var(--mute);margin-left:8px;font-size:12px}
+.stats{display:flex;gap:14px;margin-left:auto;align-items:center;flex-wrap:wrap}
+.stat{color:var(--mute)}.stat b{color:var(--text);font-variant-numeric:tabular-nums}
+.stat.rp b{color:var(--accent)}
+main{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:12px;padding:12px 16px;max-width:1920px;margin:0 auto}
+@media(max-width:1150px){main{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.ptitle{display:flex;align-items:center;gap:8px;padding:7px 10px;border-bottom:1px solid var(--line);background:#1e2124;flex-wrap:wrap}
+.ptitle h2{margin:0;font-size:13px;font-weight:600}
+.tabs{display:flex;gap:4px}
+.tabs button{border-radius:6px;padding:4px 10px;background:transparent;border-color:transparent;color:var(--mute)}
+.tabs button.sel{background:var(--panel2);border-color:var(--line);color:var(--text)}
+.stage-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:5px 10px;background:#15181b;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.stage-tools{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.stage-tools button{padding:3px 8px;font-size:11.5px;border-radius:5px;white-space:nowrap}
+.stage-tools span{font-family:ui-monospace,Menlo,monospace;font-size:11.5px;min-width:40px;text-align:center;color:var(--text)}
+.stage{position:relative;background:#0c0d0e;overflow:hidden;user-select:none}
+#cv{display:block;width:100%;aspect-ratio:960/560;cursor:grab}
+#cv.panning{cursor:grabbing}
+.bench.expanded{grid-column:1/-1}
+.bench.expanded #cv{max-height:76vh;width:100%;aspect-ratio:960/520}
+.hud{position:absolute;top:8px;left:8px;display:flex;gap:5px;pointer-events:none;flex-wrap:wrap;z-index:2}
+.inst{background:rgba(14,16,18,.76);border:1px solid #3a3f44;border-radius:6px;padding:2px 7px;min-width:64px}
+.inst span{display:block;font-size:9.5px;color:var(--mute);letter-spacing:.04em}
+.inst b{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.caption{position:absolute;left:0;right:0;bottom:0;padding:14px 12px 8px;background:linear-gradient(transparent,rgba(8,9,10,.88));pointer-events:none;font-size:12.5px}
+.caption .step{color:var(--accent);font-size:11px;letter-spacing:.05em}
+.caption .eq{font-family:"Cambria Math","Times New Roman",serif;font-size:15px}
+@media(max-width:720px){
+  .hud{top:6px;left:6px;gap:4px}
+  .inst{padding:2px 6px;min-width:54px}
+  .inst span{font-size:9px}
+  .inst b{font-size:11.5px}
+  .caption{position:static;background:#131619;border-top:1px solid var(--line);padding:7px 10px}
+  .caption .eq{font-size:13.5px}
+}
+#demoBtn{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 20px;font-size:15px;background:rgba(40,32,18,.92);border:1px solid #a07c3a;color:#f6e3b8;border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.5)}
+.controls{padding:9px 10px;display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--line)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row label{color:var(--mute);font-size:12px;white-space:nowrap}
+.row button{white-space:nowrap}
+.slots{display:flex;gap:5px;flex-wrap:wrap;min-height:32px;align-items:center;flex:1 1 220px;min-width:0;word-break:keep-all}
+.slots .empty{color:var(--mute);font-size:12px;line-height:1.45;word-break:keep-all}
+@media(max-width:720px){
+  .reactor-row{flex-direction:column;align-items:stretch;gap:8px}
+  .reactor-row > label{display:block;margin-bottom:-2px}
+  .reactor-row .slots{flex:none;width:100%;padding:10px 12px;border:1px dashed var(--line);border-radius:8px;background:rgba(255,255,255,.015);min-height:48px}
+  .reactor-actions{display:flex;gap:6px;flex-wrap:wrap;width:100%}
+  .reactor-actions button{flex:1 1 auto;justify-content:center;text-align:center;padding:7px 10px}
+}
+.chip{display:inline-flex;align-items:center;gap:5px;background:#262b30;border:1px solid #3c4349;border-radius:14px;padding:2px 9px;font-size:12px}
+.chip .stoich{background:#3a2f1a;border:1px solid #8c6b2f;color:#f6dfab;border-radius:9px;padding:0 5px;font-size:10.5px;font-weight:700;font-variant-numeric:tabular-nums}
+.chip i{width:9px;height:9px;border-radius:50%;display:inline-block;border:1px solid rgba(255,255,255,.3)}
+.chip button{border:none;background:none;padding:0 0 0 2px;color:var(--mute)}
+.empty{color:var(--mute);font-size:12px}
+input[type=range]{accent-color:#c58d3c;flex:1;min-width:140px}
+.tval{font-family:ui-monospace,Menlo,monospace;min-width:62px;text-align:right}
+#result{padding:10px 12px;border-top:1px solid var(--line);min-height:92px}
+.badge{display:inline-block;border-radius:4px;padding:1px 7px;font-size:11px;font-weight:600;margin-right:6px;border:1px solid}
+.b-ok{color:var(--ok);border-color:#4c7357;background:#1d2a21}.b-warn{color:var(--warn);border-color:#7d5a36;background:#2b2219}
+.b-bad{color:var(--bad);border-color:#77423e;background:#2a1c1b}.b-info{color:var(--blue);border-color:#48617a;background:#1b232b}
+.b-exo{color:#e6a07a;border-color:#7d5240;background:#2a1e19}.b-endo{color:#8fc0e0;border-color:#44637a;background:#19232a}
+.eqbig{font-family:"Cambria Math","Times New Roman",serif;font-size:18px;margin:6px 0 4px}
+.obs{color:#cfd3d6}.exp{color:var(--mute);margin-top:4px}
+.side .pane{height:292px;overflow:auto;padding:8px 10px}
+.filters{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:6px}
+.filters button{padding:2px 8px;font-size:11.5px;border-radius:12px}
+.filters button.sel{background:#3a2f1a;border-color:#7a5f2c;color:#f3ddb0}
+#search{width:100%;background:#15171a;border:1px solid var(--line);border-radius:6px;padding:5px 8px;margin-bottom:6px}
+.rx{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:6px 8px;border:1px solid transparent;border-bottom-color:#262a2e;border-radius:6px;cursor:pointer}
+.rx:hover{background:#20242a}.rx.sel{background:#23282d;border-color:#4a5158}
+.rx .nm{font-weight:600}.rx .e{font-family:"Cambria Math","Times New Roman",serif;color:#c9cdd1;grid-column:1/3;font-size:13.5px}
+.rx .tg{font-size:11px;color:var(--mute);white-space:nowrap}
+.rx.undisc .nm::after{content:" · 미관찰";color:#6f757b;font-weight:400;font-size:11px}
+.rx.locked{opacity:.55}
+.shelfgrp{margin-bottom:8px}.shelfgrp h4{margin:0 0 4px;font-size:11.5px;color:var(--mute);font-weight:500}
+.shelf{display:flex;flex-wrap:wrap;gap:4px}
+.shelf button{padding:3px 8px;font-size:12px;display:inline-flex;gap:5px;align-items:center}
+.shelf button i{width:9px;height:9px;border-radius:50%;border:1px solid rgba(255,255,255,.3)}
+.shelf button.lk{opacity:.45}
+.log{border-bottom:1px solid #262a2e;padding:5px 2px;cursor:pointer}.log:hover{background:#20242a}
+.log time{color:var(--mute);font-size:11px;margin-right:6px}
+.top-pt{max-width:1920px;margin:12px auto 0;padding:0 16px}
+.pt-wrap{padding:8px 10px}
+.pt-scroll{overflow:auto;max-height:76vh;border:1px solid #262a2e;border-radius:8px;padding:6px;background:#141619}
+#ptable{display:grid;grid-template-columns:repeat(18,minmax(0,1fr));gap:2px;min-width:680px;transition:width .15s ease}
+.el{position:relative;aspect-ratio:1/.92;border-radius:3px;padding:1px 2px;cursor:pointer;border:1px solid rgba(0,0,0,.35);overflow:hidden;line-height:1.05;transition:opacity .2s,transform .1s;color:#f2efe8}
+.el:hover{transform:scale(1.12);z-index:2;border-color:#eee}
+.el .z{font-size:.62em;opacity:.75;display:block}.el .s{font-size:1em;font-weight:700;display:block;text-align:center}
+.el .k{font-size:.58em;opacity:.8;display:block;text-align:center;white-space:nowrap;overflow:hidden}
+.el.dim{opacity:.16}.el.sel{outline:2px solid #f1e3c0;z-index:3}
+.el.in-mix{outline:2px solid #7fb88a;box-shadow:0 0 8px rgba(127,184,138,.45);z-index:2}
+.el .cnt{position:absolute;top:1px;right:2px;background:#7fb88a;color:#0e1410;font-size:.58em;font-weight:800;border-radius:6px;padding:0 3px;line-height:1.25}
+.pt-zoom{display:flex;align-items:center;gap:4px;margin-left:auto}
+.pt-zoom button{padding:2px 8px;font-size:12px}
+.pt-zoom span{font-variant-numeric:tabular-nums;min-width:44px;text-align:center;color:var(--text);font-size:12px}
+.el.lock::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(0,0,0,.42) 0 4px,rgba(0,0,0,.2) 4px 8px)}
+.el.got{box-shadow:inset 0 0 0 1.5px #e7c36f}
+.gap{grid-column:1/19;height:6px}
+.c-alkali{background:#9c4d47}.c-alkaline{background:#a7783f}.c-transition{background:#516f8c}.c-post{background:#5b7f7b}
+.c-metalloid{background:#7c8150}.c-nonmetal{background:#4f8a61}.c-halogen{background:#438895}.c-noble{background:#7a62a0}.c-lanth{background:#90637f}.c-act{background:#825f50}
+.bottom{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:12px}
+@media(max-width:1150px){.bottom{grid-template-columns:1fr}}
+#detail{padding:12px;display:grid;grid-template-columns:170px 1fr;gap:14px;min-height:210px}
+@media(max-width:600px){#detail{grid-template-columns:1fr}}
+#bohr{width:170px;height:170px;background:#131517;border-radius:8px;border:1px solid var(--line)}
+.dname{font-size:20px;font-weight:700}.dname small{font-size:13px;color:var(--mute);font-weight:400;margin-left:6px}
+.dgrid{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:6px 0}
+.dgrid dt{color:var(--mute)}.dgrid dd{margin:0}
+.swatch{display:inline-block;width:12px;height:12px;border-radius:50%;vertical-align:-1px;margin-right:5px}
+.links{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}.links button{font-size:12px;padding:3px 8px}
+.extract{padding:12px}
+.bar{height:8px;background:#131517;border-radius:4px;overflow:hidden;border:1px solid var(--line);margin:8px 0}
+.bar div{height:100%;width:0;background:linear-gradient(90deg,#7a5f2c,#d3a04a)}
+.inv{display:flex;gap:4px;flex-wrap:wrap;margin-top:8px}
+.inv span{border:1px solid #6b5a33;background:#2a2417;border-radius:4px;padding:1px 6px;font-weight:600;font-size:12px;cursor:pointer}
+#exres{min-height:42px;margin-top:6px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#24282c;border:1px solid #4a5056;border-radius:8px;padding:8px 14px;box-shadow:0 8px 30px rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;max-width:90vw}
+#toast.show{opacity:1}
+.legend{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:11px;color:var(--mute)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.flsamples{display:flex;flex-wrap:wrap;gap:5px}
+.note{color:var(--mute);font-size:11.5px}
+
+.el-modal-backdrop{position:fixed;inset:0;background:rgba(6,8,10,.72);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:16px;z-index:40}
+.el-modal{background:var(--panel);border:1px solid #484f56;border-radius:12px;max-width:680px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 18px 50px rgba(0,0,0,.65);animation:popIn .16s ease}
+@keyframes popIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+.el-modal-head{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line);background:#1e2124;position:sticky;top:0;z-index:2}
+.el-modal-head h3{margin:0;font-size:14px;display:flex;align-items:center;gap:8px}
+.el-modal-body{padding:14px;display:grid;grid-template-columns:150px 1fr;gap:14px}
+@media(max-width:620px){.el-modal-body{grid-template-columns:1fr}}
+#modalBohr{width:150px;height:150px;background:#131517;border-radius:8px;border:1px solid var(--line);margin:0 auto}
+.exp-pick-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.exp-pick{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:#1f2327;border:1px solid #353b41;border-radius:8px;text-align:left}
+.exp-pick:hover{background:#272c32;border-color:#685735}
+.exp-pick .ep-main{min-width:0}
+.exp-pick .ep-title{font-weight:600;color:var(--text);font-size:12.5px}
+.exp-pick .ep-eq{font-family:"Cambria Math","Times New Roman",serif;color:#bfc4ca;font-size:12px;margin-top:2px}
+.exp-pick .ep-go{background:#3a2f1a;border:1px solid #7a5f2c;color:#f3ddb0;border-radius:6px;padding:4px 9px;font-size:11.5px;white-space:nowrap;flex-shrink:0}
+.spec-bar-wrap{display:flex;flex-direction:column;gap:6px}
+.spec-presets{display:flex;flex-wrap:wrap;gap:5px}
+
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Photorealistic ChemLab<small>실사형 화학 실험실 · 반응 시뮬레이터</small></div>
+  <div class="stats">
+    <span class="stat rp">연구 포인트 <b id="stRP">0</b> RP</span>
+    <span class="stat">반응 도감 <b id="stRx">0</b></span>
+    <span class="stat">희귀 원소 <b id="stEl">0</b></span>
+    <span class="stat">불꽃 관찰 <b id="stFl">0</b></span>
+    <button id="muteBtn" title="소리 켜기/끄기">🔊 소리</button>
+    <button id="resetBtn" title="저장 데이터 초기화">초기화</button>
+  </div>
+</header>
+<div class="top-pt">
+  <section class="panel">
+    <div class="ptitle">
+      <h2>주기율표</h2>
+      <span class="note">원소를 클릭하면 원소 설명과 관련 실험·스펙트럼 목록이 열리며 바로 실행할 수 있습니다</span>
+      <div class="pt-zoom">
+        <button id="ptZoomOut" title="주기율표 축소">➖</button>
+        <span id="ptZoomVal">100%</span>
+        <button id="ptZoomIn" title="주기율표 확대">➕</button>
+        <button id="ptZoomReset" title="원래 크기">기본</button>
+      </div>
+    </div>
+    <div class="pt-wrap">
+      <div class="filters" id="ptFilters"></div>
+      <div class="pt-scroll" id="ptScroll">
+        <div id="ptable"></div>
+      </div>
+      <div class="legend" id="ptLegend"></div>
+    </div>
+  </section>
+</div>
+<main>
+  <section class="panel bench">
+    <div class="ptitle">
+      <div class="tabs" id="benchTabs">
+        <button data-m="rx" class="sel">반응 실험대</button>
+        <button data-m="flame">불꽃 반응 실험대</button>
+        <button data-m="spec">🌈 스펙트럼 실험대</button>
+      </div>
+      <span class="note" id="vesselName" style="margin-left:auto"></span>
+    </div>
+    <div class="stage-bar">
+      <div class="stage-tools">
+        <button id="camZoomOut" title="실험대 축소">➖</button>
+        <span id="camZoomVal">100%</span>
+        <button id="camZoomIn" title="실험대 확대">➕</button>
+        <button id="camVesselFocus" title="반응 용기 내부 클로즈업">🔬 클로즈업</button>
+        <button id="camReset" title="전체 실험대 보기">기본 시점</button>
+        <button id="stageExpandBtn" title="실험대 화면 크게 넓히기">⛶ 화면 넓히기</button>
+      </div>
+    </div>
+    <div class="stage" id="stageBox">
+      <canvas id="cv" width="960" height="560" title="마우스 휠로 확대/축소, 드래그로 시점 이동, 더블클릭으로 원래 시점 복귀"></canvas>
+      <div class="hud">
+        <div class="inst"><span>온도</span><b id="hT">25.0 °C</b></div>
+        <div class="inst" id="hPHbox"><span>pH</span><b id="hPH">—</b></div>
+        <div class="inst" id="hGasBox"><span>포집 기체</span><b id="hGas">—</b></div>
+      </div>
+      <div class="caption"><div class="step" id="capStep"></div><div class="eq" id="capEq"></div></div>
+      <button id="demoBtn">▶ 샘플 실험 시연 · 황금비 (PbI₂ 침전)</button>
+    </div>
+    <div class="controls" id="rxControls">
+      <div class="row reactor-row">
+        <label>반응기</label>
+        <div class="slots" id="slots"></div>
+        <div class="row reactor-actions" style="gap:6px">
+          <button class="primary" id="runBtn">▶ 실험 시작</button>
+          <button id="pauseBtn">⏸ 일시정지</button>
+          <button id="replayBtn">↺ 다시보기</button>
+          <button id="clearBtn">비우기</button>
+        </div>
+      </div>
+      <div class="row">
+        <label>가열·냉각</label>
+        <input type="range" id="temp" min="-20" max="1200" step="5" value="25">
+        <span class="tval" id="tempVal">25 °C</span>
+        <label>촉매</label>
+        <select id="cat"><option value="">없음</option><option value="Fe">Fe (철)</option><option value="MnO2">MnO₂</option><option value="Pt">Pt (백금)</option><option value="V2O5">V₂O₅</option><option value="Ni">Ni (니켈)</option></select>
+        <label>지시약</label>
+        <select id="ind"><option value="">없음</option><option value="btb">BTB</option><option value="pp">페놀프탈레인</option><option value="mo">메틸 오렌지</option><option value="uni">만능 지시약</option></select>
+      </div>
+      <div class="row">
+        <button class="tg" data-k="ignite">🔥 점화</button>
+        <button class="tg" data-k="electro">⚡ 전기분해</button>
+        <button class="tg" data-k="press">⏲ 고압 (200 atm)</button>
+        <button class="tg" data-k="stir">🌀 교반기</button>
+        <button class="tg" data-k="collect">🧪 기체 포집</button>
+      </div>
+    </div>
+    <div class="controls" id="flControls" hidden>
+      <div class="row"><label>시료 (금속 염)</label><div class="flsamples" id="flSamples"></div></div>
+      <div class="row">
+        <button id="cobaltBtn">🔵 코발트 유리 필터</button>
+        <button id="flOut">시료 빼기</button>
+        <span class="note">백금·니크롬선에 시료를 묻혀 겉불꽃에 넣으면 금속 원소 고유의 방출 스펙트럼 색이 나타납니다.</span>
+      </div>
+    </div>
+    <div class="controls" id="specControls" hidden>
+      <div class="row">
+        <label>원소 기체 방전관</label>
+        <div class="spec-presets" id="specSamples"></div>
+      </div>
+      <div class="row">
+        <label>관찰 모드</label>
+        <button id="specModeEmit" class="on">선 스펙트럼 (방출)</button>
+        <button id="specModeAbs">흡수 스펙트럼</button>
+        <button id="specModeSun">☀️ 태양빛 (연속 스펙트럼)</button>
+        <span class="note">고전압 방전관의 기체 원소가 방출·흡수하는 고유 파장(nm)을 분광기로 관찰합니다.</span>
+      </div>
+    </div>
+    <div id="result"></div>
+  </section>
+
+  <div style="display:flex;flex-direction:column;gap:12px;min-width:0">
+    <section class="panel side">
+      <div class="ptitle">
+        <div class="tabs" id="sideTabs">
+          <button data-p="cat" class="sel">반응식 도감</button>
+          <button data-p="shelf">시약 선반</button>
+          <button data-p="log">실험 기록</button>
+        </div>
+        <span class="note" style="margin-left:auto" id="catCount"></span>
+      </div>
+      <div class="pane" id="pane-cat">
+        <input id="search" placeholder="반응식·물질 이름 검색 (예: 앙금, CuSO4, 수소)">
+        <div class="filters" id="rxFilters"></div>
+        <div id="rxList"></div>
+      </div>
+      <div class="pane" id="pane-shelf" hidden></div>
+      <div class="pane" id="pane-log" hidden></div>
+    </section>
+
+  </div>
+
+  <div class="bottom">
+    <section class="panel">
+      <div class="ptitle"><h2>원소 정보</h2></div>
+      <div id="detail"><canvas id="bohr" width="340" height="340"></canvas><div id="dinfo"></div></div>
+    </section>
+    <section class="panel">
+      <div class="ptitle"><h2>희귀 원소 채굴·정제 추출기</h2><span class="note" style="margin-left:auto">1회 40 RP</span></div>
+      <div class="extract">
+        <div class="note">연구 포인트로 광석을 채굴·정제해 희귀 원소를 확률적으로 얻습니다. 얻은 원소는 주기율표와 시약 선반에 해금됩니다. 실험을 성공시키거나 새 불꽃색을 관찰하면 RP를 얻습니다.</div>
+        <div class="row" style="margin-top:8px"><button class="primary" id="exBtn">⛏ 채굴·정제 시작 (40 RP)</button><span class="note" id="exStage"></span></div>
+        <div class="bar"><div id="exBar"></div></div>
+        <div id="exres"></div>
+        <div class="inv" id="inv"></div>
+      </div>
+    </section>
+  </div>
+</main>
+<div class="el-modal-backdrop" id="elModal" hidden>
+  <div class="el-modal" role="dialog" aria-modal="true">
+    <div class="el-modal-head">
+      <h3 id="elModalTitle">원소 상세 정보</h3>
+      <button id="elModalClose" title="닫기 (Esc)">✕ 닫기</button>
+    </div>
+    <div class="el-modal-body">
+      <canvas id="modalBohr" width="300" height="300"></canvas>
+      <div id="elModalInfo"></div>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<script>
+"use strict";
+/* ===================== DATA ===================== */
+const CL=[214,230,240,.10], WH=[244,244,242], STEAM=[235,238,240];
+// 시약: id -> [표시식, 이름, 종류(aq/l/s/g), 색, 잠금 원소]
+const RG={
+HCl:['HCl','염산','aq',CL],NaOH:['NaOH','수산화 나트륨 수용액','aq',CL],H2SO4:['H₂SO₄','묽은 황산','aq',CL],
+H2SO4c:['H₂SO₄(진한)','진한 황산','l',[232,228,205,.22]],HNO3:['HNO₃','질산','aq',[238,234,205,.14]],
+CH3COOH:['CH₃COOH','아세트산(식초)','aq',CL],NH3:['NH₃','암모니아','aq',CL],KOH:['KOH','수산화 칼륨 수용액','aq',CL],
+CaOH2:['Ca(OH)₂','석회수','aq',CL],H2O:['H₂O','증류수','l',CL],H2O2:['H₂O₂','과산화 수소수','aq',CL],
+NaCl:['NaCl','염화 나트륨 수용액','aq',CL],AgNO3:['AgNO₃','질산 은 수용액','aq',CL],PbNO32:['Pb(NO₃)₂','질산 납(II) 수용액','aq',CL],
+KI:['KI','아이오딘화 칼륨 수용액','aq',CL],BaCl2:['BaCl₂','염화 바륨 수용액','aq',CL],Na2SO4:['Na₂SO₄','황산 나트륨 수용액','aq',CL],
+CuSO4:['CuSO₄','황산 구리(II) 수용액','aq',[40,120,230,.55]],FeCl3:['FeCl₃','염화 철(III) 수용액','aq',[205,140,30,.6]],
+CaCl2:['CaCl₂','염화 칼슘 수용액','aq',CL],Na2CO3:['Na₂CO₃','탄산 나트륨 수용액','aq',CL],K2CrO4:['K₂CrO₄','크로뮴산 칼륨 수용액','aq',[240,210,30,.6]],
+KSCN:['KSCN','싸이오사이안산 칼륨 수용액','aq',CL],MgSO4:['MgSO₄','황산 마그네슘 수용액','aq',CL],FeSO4:['FeSO₄','황산 철(II) 수용액','aq',[150,200,150,.35]],
+Na2S2O3:['Na₂S₂O₃','싸이오황산 나트륨 수용액','aq',CL],KMnO4:['KMnO₄','과망가니즈산 칼륨 수용액','aq',[120,20,140,.82]],
+CuCl2:['CuCl₂','염화 구리(II) 수용액','aq',[40,170,170,.5]],MgOH2:['Mg(OH)₂','수산화 마그네슘 현탁액','aq',[245,245,245,.85]],
+C2H5OH:['C₂H₅OH','에탄올','l',CL],SnCl2:['SnCl₂','염화 주석(II) 수용액','aq',CL,'Sn'],TiCl4:['TiCl₄','사염화 타이타늄','l',CL,'Ti'],
+NaHCO3:['NaHCO₃','탄산수소 나트륨','s',WH],CaCO3:['CaCO₃','탄산 칼슘(대리석)','s',[235,232,225]],CaO:['CaO','산화 칼슘(생석회)','s',[238,236,230]],
+Fe:['Fe','철','s',[122,124,130]],Cu:['Cu','구리','s',[188,112,68]],Zn:['Zn','아연','s',[172,177,187]],Al:['Al','알루미늄','s',[202,205,210]],
+Mg:['Mg','마그네슘','s',[206,209,213]],C:['C','탄소(숯)','s',[28,28,30]],Fe2O3:['Fe₂O₃','산화 철(III)','s',[142,52,36]],
+CuO:['CuO','산화 구리(II)','s',[32,30,30]],S:['S','황','s',[235,210,55]],Na:['Na','나트륨','s',[200,201,206]],K:['K','칼륨','s',[196,198,204]],
+sugar:['C₁₂H₂₂O₁₁','설탕','s',[250,250,247]],KClO3:['KClO₃','염소산 칼륨','s',WH],CuSO45:['CuSO₄·5H₂O','황산 구리 오수화물','s',[40,110,220]],
+NH42Cr2O7:['(NH₄)₂Cr₂O₇','다이크로뮴산 암모늄','s',[236,112,30]],NH4Cl:['NH₄Cl','염화 암모늄','s',WH],
+Li:['Li','리튬','s',[205,205,208],'Li'],Rb:['Rb','루비듐','s',[200,200,204],'Rb'],Cs:['Cs','세슘','s',[218,196,130],'Cs'],
+Au:['Au','금','s',[228,182,62],'Au'],HgO:['HgO','산화 수은(II)','s',[222,92,40],'Hg'],I2:['I₂','아이오딘','s',[58,40,70],'I'],
+BaOH2:['Ba(OH)₂·8H₂O','수산화 바륨 팔수화물','s',WH,'Ba'],WO3:['WO₃','산화 텅스텐(VI)','s',[222,222,92],'W'],PbO:['PbO','산화 납(II)','s',[232,160,50],'Pb'],
+H2:['H₂','수소','g',[220,230,240]],O2:['O₂','산소','g',[220,230,240]],CO2:['CO₂','이산화 탄소','g',[220,230,240]],N2:['N₂','질소','g',[220,230,240]],
+Cl2:['Cl₂','염소','g',[190,210,90]],CH4:['CH₄','메테인','g',[220,230,240]],SO2:['SO₂','이산화 황','g',[220,230,240]],
+F2:['F₂','플루오린','g',[222,226,160]],Xe:['Xe','제논','g',[220,230,240],'Xe']
+};
+const GASINFO={'H₂':'불씨를 대면 "퍽" 소리와 함께 연소','O₂':'꺼져 가는 불씨가 다시 타오름','CO₂':'석회수를 뿌옇게 흐리고 불을 끔','NO₂':'적갈색, 자극성 기체',
+'NH₃':'젖은 붉은 리트머스 종이를 푸르게 변화','Cl₂':'황록색, 젖은 리트머스 종이를 탈색','SO₂':'자극성 냄새, KMnO₄ 용액을 탈색','NO':'공기와 만나 적갈색 NO₂로 산화','I₂':'보라색 증기, 식으면 다시 결정으로 승화','H₂O':'수증기, 염화 코발트 종이를 붉게 변화','SO₃':'물에 녹아 황산 생성','N₂':'반응성이 낮은 무색 기체'};
+const CATS={acid:'산·염기',redox:'산화·환원',ppt:'앙금·이온',comb:'연소·분해·합성',rare:'희귀·특수'};
+const VNAME={beaker:'비커 250 mL',flask:'삼각플라스크 250 mL',tube:'경질 시험관',jar:'기체 포집병',crucible:'자기 도가니',reactor:'고압 반응기',electro:'전기분해 장치'};
+const CATNAME={Fe:'Fe',MnO2:'MnO₂',Pt:'Pt',V2O5:'V₂O₅',Ni:'Ni'};
+const cu=[184,105,70], ag=[226,229,233];
+const RX=[
+// ---------- 산·염기 ----------
+{id:'a1',c:'acid',n:'염산과 수산화 나트륨의 중화',r:['HCl','NaOH'],eq:'HCl(aq) + NaOH(aq) → NaCl(aq) + H₂O(l)',h:'exo',
+ obs:'겉보기 변화는 없으나 온도가 상승. 지시약을 넣으면 색이 변함',exp:'H⁺와 OH⁻가 1:1로 결합해 물이 되는 중화 반응입니다. 알짜 이온 반응식은 H⁺ + OH⁻ → H₂O이며 약 56 kJ/mol의 중화열이 방출됩니다.',
+ fx:{v:'beaker',liq:[CL,CL],ph:[1,7],dT:12,dur:5}},
+{id:'a2',c:'acid',n:'황산과 수산화 나트륨의 중화',r:['H2SO4','NaOH'],eq:'H₂SO₄(aq) + 2NaOH(aq) → Na₂SO₄(aq) + 2H₂O(l)',h:'exo',
+ obs:'무색 용액 유지, 온도 상승',exp:'황산은 2가 산이므로 NaOH 2몰과 반응합니다. 생성된 염은 황산 나트륨입니다.',fx:{v:'beaker',liq:[CL,CL],ph:[0.8,7],dT:16,dur:5}},
+{id:'a3',c:'acid',n:'식초와 베이킹 소다',r:['CH3COOH','NaHCO3'],eq:'CH₃COOH(aq) + NaHCO₃(s) → CH₃COONa(aq) + H₂O(l) + CO₂(g)',h:'endo',g:['CO₂'],
+ obs:'격렬한 기포 발생(이산화 탄소 거품), 용액이 약간 차가워짐',exp:'약산인 아세트산이 탄산수소 이온과 반응해 탄산이 되고, 탄산은 곧 물과 이산화 탄소로 분해됩니다. 흡열 반응이라 온도가 조금 내려갑니다.',
+ fx:{v:'beaker',liq:[CL,CL],ph:[2.9,6.2],dT:-5,bub:1.4,froth:.6,sol:{k:'gran',c:WH,dis:1},dur:7}},
+{id:'a4',c:'acid',n:'암모니아와 염화 수소 (흰 연기)',r:['NH3','HCl'],eq:'NH₃(g) + HCl(g) → NH₄Cl(s)',h:'exo',
+ obs:'두 기체가 만나는 곳에서 짙은 흰 연기(염화 암모늄 미세 결정) 발생',exp:'염기성 기체 암모니아와 산성 기체 염화 수소가 만나 고체 염인 염화 암모늄이 됩니다. 가벼운 NH₃가 더 빨리 확산하므로 흰 연기 띠는 HCl 쪽에 가깝게 생깁니다.',
+ fx:{v:'jar',gfill:{c:[242,242,240],a:.8},fume:{c:[242,242,240],a:.35,n:.5},dT:6,dur:6,gasIn:true}},
+{id:'a5',c:'acid',n:'석회수와 이산화 탄소',r:['CaOH2','CO2'],eq:'Ca(OH)₂(aq) + CO₂(g) → CaCO₃(s) + H₂O(l)',h:'exo',
+ obs:'맑은 석회수가 뿌옇게 흐려짐(흰색 탄산 칼슘 앙금)',exp:'이산화 탄소 검출에 쓰이는 반응입니다. 산성 산화물 CO₂가 염기 Ca(OH)₂와 반응해 물에 녹지 않는 CaCO₃가 생깁니다.',
+ fx:{v:'beaker',liq:[CL,CL],ppt:{c:WH,n:.5,k:'fine'},ph:[12.4,8.5],bub:.6,dT:2,dur:7}},
+{id:'a6',c:'acid',n:'대리석과 염산',r:['HCl','CaCO3'],eq:'CaCO₃(s) + 2HCl(aq) → CaCl₂(aq) + H₂O(l) + CO₂(g)',h:'exo',g:['CO₂'],
+ obs:'대리석 조각 표면에서 기포가 발생하며 서서히 녹음',exp:'탄산염은 산과 반응해 이산화 탄소를 냅니다. 산성비가 대리석 조각상을 부식시키는 원리와 같습니다.',
+ fx:{v:'flask',liq:[CL,CL],ph:[1,5],bub:1.1,sol:{k:'gran',c:[235,232,225],dis:.85},dT:4,dur:8}},
+{id:'a7',c:'acid',n:'질산과 수산화 칼륨의 중화',r:['HNO3','KOH'],eq:'HNO₃(aq) + KOH(aq) → KNO₃(aq) + H₂O(l)',h:'exo',
+ obs:'무색 용액, 온도 상승',exp:'강산과 강염기의 중화로 질산 칼륨(초석)이 생성됩니다.',fx:{v:'beaker',liq:[[238,234,205,.14],CL],ph:[1,7],dT:12,dur:5}},
+{id:'a8',c:'acid',n:'제산제의 원리 (수산화 마그네슘 + 염산)',r:['MgOH2','HCl'],eq:'Mg(OH)₂(s) + 2HCl(aq) → MgCl₂(aq) + 2H₂O(l)',h:'exo',
+ obs:'우윳빛 현탁액이 점차 맑아짐',exp:'물에 잘 녹지 않는 약염기 Mg(OH)₂가 위산(HCl)을 중화하며 녹습니다. 제산제의 작용 원리입니다.',
+ fx:{v:'beaker',liq:[[245,245,245,.85],CL],ph:[10.3,7],dT:8,dur:7}},
+{id:'a9',c:'acid',n:'탄산 나트륨과 염산',r:['Na2CO3','HCl'],eq:'Na₂CO₃(aq) + 2HCl(aq) → 2NaCl(aq) + H₂O(l) + CO₂(g)',h:'exo',g:['CO₂'],
+ obs:'용액 전체에서 기포 발생',exp:'탄산 이온이 H⁺ 두 개를 받아 탄산이 되고 CO₂로 분해됩니다.',fx:{v:'beaker',liq:[CL,CL],ph:[11.5,7],bub:1.2,froth:.3,dT:3,dur:6}},
+{id:'a10',c:'acid',n:'생석회의 소화',r:['H2O','CaO'],eq:'CaO(s) + H₂O(l) → Ca(OH)₂(aq)',h:'exo',
+ obs:'강한 발열과 함께 수증기 발생, 용액이 뿌옇게 됨',exp:'염기성 산화물인 산화 칼슘이 물과 반응해 수산화 칼슘(소석회)이 됩니다. 발열이 커서 발열 도시락의 열원으로 쓰입니다.',
+ fx:{v:'beaker',liq:[CL,[240,240,234,.55]],ph:[7,12.4],dT:70,bub:.4,fume:{c:STEAM,a:.22,n:.6},sol:{k:'gran',c:[238,236,230],dis:1},dur:7}},
+// ---------- 산화·환원 ----------
+{id:'r1',c:'redox',n:'철못과 황산 구리 (구리 석출)',r:['CuSO4','Fe'],eq:'Fe(s) + CuSO₄(aq) → FeSO₄(aq) + Cu(s)',h:'exo',
+ obs:'철 표면에 붉은 구리가 석출되고 푸른 용액이 옅은 연두색으로 변함',exp:'철이 구리보다 반응성이 커서 Fe는 Fe²⁺로 산화되고 Cu²⁺는 Cu로 환원됩니다. 푸른색을 내던 Cu²⁺가 줄어들어 색이 옅어집니다.',
+ fx:{v:'beaker',liq:[[40,120,230,.55],[150,200,150,.35]],sol:{k:'strip',c:[122,124,130],c1:[176,96,60]},dT:6,dur:9}},
+{id:'r2',c:'redox',n:'은 나무 (구리선 + 질산 은)',r:['AgNO3','Cu'],eq:'Cu(s) + 2AgNO₃(aq) → Cu(NO₃)₂(aq) + 2Ag(s)',h:'exo',
+ obs:'구리선에 은 결정이 나뭇가지처럼 자라고 무색 용액이 푸르게 변함',exp:'구리가 은보다 이온화 경향이 커서 Ag⁺를 환원시킵니다. 구리 원자 1개가 전자 2개를 내어 은 이온 2개를 석출시키며, 용액에는 푸른 Cu²⁺가 늘어납니다.',
+ fx:{v:'beaker',liq:[CL,[60,140,230,.42]],sol:{k:'wire',c:cu,tree:ag},dT:4,dur:10}},
+{id:'r3',c:'redox',n:'철광석의 탄소 환원 (제련)',r:['Fe2O3','C'],eq:'2Fe₂O₃(s) + 3C(s) → 4Fe(s) + 3CO₂(g)',cond:{T:900},h:'endo',g:['CO₂'],
+ obs:'고온에서 적갈색 가루가 회색 금속 철로 변함, 기체 발생',exp:'용광로 제철의 기본 원리입니다. 탄소가 산화 철의 산소를 빼앗아(환원) 철을 얻고 탄소는 산화됩니다.',
+ fx:{v:'crucible',sol:{k:'pile',c:[110,45,34],c1:[98,98,104]},glow:1,fume:{c:[200,200,200],a:.12,n:.4},dur:8}},
+{id:'r4',c:'redox',n:'테르밋 반응',r:['Fe2O3','Al'],eq:'Fe₂O₃(s) + 2Al(s) → Al₂O₃(s) + 2Fe(l)',cond:{ig:1},h:'exo',
+ obs:'눈부신 섬광과 불꽃, 2000°C 이상의 고열로 용융된 철 생성',exp:'알루미늄이 산화 철의 산소를 빼앗는 매우 격렬한 발열 산화·환원 반응입니다(ΔH ≈ −850 kJ). 생성된 철이 녹은 상태로 나오므로 철도 레일 용접에 쓰입니다.',
+ fx:{v:'crucible',sol:{k:'pile',c:[140,74,58],c1:[62,56,56]},flame:{c:[255,215,150],s:1.7},spark:{c:[255,220,150],n:1.6},flash:.75,melt:1,glow:1.5,fume:{c:[235,235,235],a:.3,n:1},dT:2200,dur:6,snd:'roar'}},
+{id:'r5',c:'redox',n:'아연과 염산 (수소 발생)',r:['HCl','Zn'],eq:'Zn(s) + 2HCl(aq) → ZnCl₂(aq) + H₂(g)',h:'exo',g:['H₂'],
+ obs:'아연 표면에서 수소 기포가 활발히 발생하고 아연이 녹음',exp:'수소보다 반응성이 큰 금속은 산의 H⁺를 환원시켜 수소 기체를 냅니다. Zn → Zn²⁺ + 2e⁻, 2H⁺ + 2e⁻ → H₂.',
+ fx:{v:'flask',liq:[CL,CL],ph:[1,3],bub:1.2,sol:{k:'gran',c:[172,177,187],dis:.7},dT:9,dur:8}},
+{id:'r6',c:'redox',n:'구리와 진한 질산',r:['HNO3','Cu'],eq:'Cu(s) + 4HNO₃(aq) → Cu(NO₃)₂(aq) + 2NO₂(g) + 2H₂O(l)',h:'exo',g:['NO₂'],
+ obs:'적갈색 이산화 질소 기체가 피어오르고 용액이 청록색으로 변함',exp:'구리는 수소보다 반응성이 작아 보통의 산과는 반응하지 않지만, 산화력이 강한 질산은 구리를 산화시킵니다. 질산 이온이 환원되어 적갈색 NO₂가 나옵니다.',
+ fx:{v:'flask',liq:[[238,234,205,.14],[40,150,125,.62]],bub:.9,sol:{k:'gran',c:cu,dis:.9},gfill:{c:[150,72,22],a:.55},fume:{c:[150,72,22],a:.42,n:1},dT:22,dur:9}},
+{id:'r7',c:'redox',n:'마그네슘과 염산',r:['HCl','Mg'],eq:'Mg(s) + 2HCl(aq) → MgCl₂(aq) + H₂(g)',h:'exo',g:['H₂'],
+ obs:'마그네슘 리본이 격렬한 기포를 내며 빠르게 녹고 용액이 뜨거워짐',exp:'마그네슘은 아연보다 반응성이 커서 더 빠르게 반응합니다. 금속의 반응성 비교 실험에 자주 쓰입니다.',
+ fx:{v:'beaker',liq:[CL,CL],ph:[1,4],bub:1.8,froth:.3,sol:{k:'strip',c:[206,209,213],dis:1},dT:26,dur:6}},
+{id:'r8',c:'redox',n:'아연판과 황산 구리',r:['CuSO4','Zn'],eq:'Zn(s) + CuSO₄(aq) → ZnSO₄(aq) + Cu(s)',h:'exo',
+ obs:'아연판에 검붉은 구리가 달라붙고 푸른색이 점점 옅어져 무색이 됨',exp:'Zn이 Cu보다 이온화 경향이 큽니다. 다니엘 전지는 이 반응의 전자 이동을 도선으로 분리해 전류를 얻습니다.',
+ fx:{v:'beaker',liq:[[40,120,230,.55],CL],sol:{k:'strip',c:[172,177,187],c1:[120,62,44]},dT:8,dur:9}},
+{id:'r9',c:'redox',n:'산화 구리의 수소 환원',r:['CuO','H2'],eq:'CuO(s) + H₂(g) → Cu(s) + H₂O(g)',cond:{T:300},h:'exo',g:['H₂O'],
+ obs:'검은 산화 구리가 붉은 구리로 변하고 시험관 벽에 물방울이 맺힘',exp:'수소가 산화 구리의 산소를 빼앗아 물이 되고(산화), 산화 구리는 구리로 환원됩니다.',
+ fx:{v:'tube',sol:{k:'pile',c:[32,30,30],c1:cu},fume:{c:STEAM,a:.14,n:.4},glow:.3,dur:8,gasIn:true}},
+{id:'r10',c:'redox',n:'과망가니즈산 칼륨의 탈색',r:['KMnO4','H2SO4','H2O2'],eq:'2KMnO₄(aq) + 5H₂O₂(aq) + 3H₂SO₄(aq) → K₂SO₄(aq) + 2MnSO₄(aq) + 8H₂O(l) + 5O₂(g)',h:'exo',g:['O₂'],
+ obs:'진한 보라색이 사라져 무색이 되고 산소 기포 발생',exp:'산성 조건에서 MnO₄⁻(보라, Mn +7)가 Mn²⁺(거의 무색, +2)로 환원되고 과산화 수소는 산소로 산화됩니다. 산화·환원 적정에 이용됩니다.',
+ fx:{v:'beaker',liq:[[120,20,140,.82],[226,226,236,.12]],bub:.9,dT:10,dur:7}},
+{id:'r11',c:'redox',n:'할로젠의 반응성 (염소 + 아이오딘화 칼륨)',r:['KI','Cl2'],eq:'Cl₂(g) + 2KI(aq) → 2KCl(aq) + I₂(aq)',h:'exo',
+ obs:'무색 용액이 황갈색으로 변함(아이오딘 유리)',exp:'염소가 아이오딘보다 반응성이 커서 I⁻를 I₂로 산화시킵니다. 녹말을 넣으면 청남색이 됩니다.',
+ fx:{v:'beaker',liq:[CL,[150,82,22,.62]],bub:.4,dT:3,dur:7}},
+{id:'r12',c:'redox',n:'알루미늄 포일과 염화 구리',r:['CuCl2','Al'],eq:'2Al(s) + 3CuCl₂(aq) → 2AlCl₃(aq) + 3Cu(s)',h:'exo',
+ obs:'포일이 녹으며 적갈색 구리가 생기고 용액이 뜨거워지며 청록색이 옅어짐',exp:'염화 이온이 알루미늄 표면의 산화 피막을 파괴해 반응이 빠르게 진행됩니다. Al이 Cu²⁺를 환원시킵니다.',
+ fx:{v:'beaker',liq:[[40,170,170,.5],[202,206,206,.2]],bub:.7,sol:{k:'gran',c:[202,205,210],c1:[150,72,46]},fume:{c:STEAM,a:.14,n:.4},dT:34,dur:8}},
+{id:'r13',c:'redox',n:'철과 염산',r:['HCl','Fe'],eq:'Fe(s) + 2HCl(aq) → FeCl₂(aq) + H₂(g)',h:'exo',g:['H₂'],
+ obs:'느린 기포 발생, 용액이 옅은 연두색으로 변함',exp:'철은 아연·마그네슘보다 반응성이 작아 수소가 천천히 발생합니다. Fe²⁺ 때문에 연한 녹색을 띱니다.',
+ fx:{v:'beaker',liq:[CL,[170,212,172,.3]],ph:[1,2.5],bub:.45,sol:{k:'gran',c:[122,124,130],dis:.35},dT:4,dur:9}},
+{id:'r14',c:'redox',n:'이산화 탄소 속 마그네슘 연소',r:['CO2','Mg'],eq:'2Mg(s) + CO₂(g) → 2MgO(s) + C(s)',cond:{ig:1},h:'exo',
+ obs:'이산화 탄소 속에서도 밝게 타며 흰 가루(MgO)와 검은 탄소 알갱이 생성',exp:'마그네슘은 CO₂의 산소까지 빼앗을 만큼 환원력이 큽니다. 그래서 금속 화재에는 CO₂ 소화기를 쓸 수 없습니다.',
+ fx:{v:'jar',sol:{k:'ribbon',c:[206,209,213]},flame:{c:[255,255,250],s:1.1},flash:.55,fume:{c:[245,245,245],a:.3,n:.8},dT:1500,dur:6,gasIn:true,snd:'burn'}},
+// ---------- 앙금·이온 ----------
+{id:'p1',c:'ppt',n:'염화 은 앙금',r:['AgNO3','NaCl'],eq:'AgNO₃(aq) + NaCl(aq) → AgCl(s) + NaNO₃(aq)',h:'neu',
+ obs:'흰색 앙금(AgCl)이 생겨 가라앉음',exp:'알짜 이온 반응식: Ag⁺ + Cl⁻ → AgCl↓. 염화 이온 검출에 쓰이며, 염화 은은 빛을 받으면 서서히 분해되어 보랏빛 회색이 됩니다.',
+ fx:{v:'beaker',liq:[CL,CL],ppt:{c:[246,246,246],n:.7,k:'fine'},dur:7}},
+{id:'p2',c:'ppt',n:'황금비 (아이오딘화 납 앙금)',r:['PbNO32','KI'],eq:'Pb(NO₃)₂(aq) + 2KI(aq) → PbI₂(s) + 2KNO₃(aq)',h:'neu',
+ obs:'선명한 노란색 앙금이 생기고, 결정이 금빛 조각처럼 반짝이며 가라앉음',exp:'알짜 이온 반응식: Pb²⁺ + 2I⁻ → PbI₂↓. 뜨거운 물에 녹였다 식히면 육각 판상 결정이 반짝이며 석출되어 "황금비"라고 부릅니다.',
+ fx:{v:'flask',liq:[CL,[240,225,120,.14]],ppt:{c:[246,204,28],n:.85,k:'flake'},dur:9}},
+{id:'p3',c:'ppt',n:'황산 바륨 앙금',r:['BaCl2','Na2SO4'],eq:'BaCl₂(aq) + Na₂SO₄(aq) → BaSO₄(s) + 2NaCl(aq)',h:'neu',
+ obs:'무거운 흰색 앙금이 빠르게 생김',exp:'알짜 이온 반응식: Ba²⁺ + SO₄²⁻ → BaSO₄↓. 황산 이온 검출 반응이며, BaSO₄는 X선 조영제로 쓰입니다.',
+ fx:{v:'beaker',liq:[CL,CL],ppt:{c:[250,250,250],n:.85,k:'fine'},dur:6}},
+{id:'p4',c:'ppt',n:'수산화 구리 앙금',r:['CuSO4','NaOH'],eq:'CuSO₄(aq) + 2NaOH(aq) → Cu(OH)₂(s) + Na₂SO₄(aq)',h:'neu',
+ obs:'푸른색 젤리 같은 앙금이 뭉게뭉게 생김',exp:'알짜 이온 반응식: Cu²⁺ + 2OH⁻ → Cu(OH)₂↓. 가열하면 검은 CuO로 분해됩니다.',
+ fx:{v:'beaker',liq:[[40,120,230,.55],[150,190,235,.18]],ppt:{c:[70,135,225],n:.8,k:'gel'},ph:[4,9],dur:8}},
+{id:'p5',c:'ppt',n:'수산화 철(III) 앙금',r:['FeCl3','NaOH'],eq:'FeCl₃(aq) + 3NaOH(aq) → Fe(OH)₃(s) + 3NaCl(aq)',h:'neu',
+ obs:'적갈색 솜 같은 앙금 생성',exp:'알짜 이온 반응식: Fe³⁺ + 3OH⁻ → Fe(OH)₃↓. 녹의 주성분과 비슷한 수산화 철입니다.',
+ fx:{v:'beaker',liq:[[205,140,30,.6],[225,215,190,.15]],ppt:{c:[142,70,30],n:.8,k:'gel'},ph:[2,9],dur:8}},
+{id:'p6',c:'ppt',n:'탄산 칼슘 앙금',r:['CaCl2','Na2CO3'],eq:'CaCl₂(aq) + Na₂CO₃(aq) → CaCO₃(s) + 2NaCl(aq)',h:'neu',
+ obs:'흰색 앙금 생성',exp:'알짜 이온 반응식: Ca²⁺ + CO₃²⁻ → CaCO₃↓. 센물 속 칼슘 이온을 제거하는 원리입니다.',fx:{v:'beaker',liq:[CL,CL],ppt:{c:[244,244,240],n:.65,k:'fine'},dur:7}},
+{id:'p7',c:'ppt',n:'아이오딘화 은 앙금',r:['AgNO3','KI'],eq:'AgNO₃(aq) + KI(aq) → AgI(s) + KNO₃(aq)',h:'neu',
+ obs:'옅은 노란색 앙금 생성',exp:'Ag⁺ + I⁻ → AgI↓. AgCl(흰색), AgBr(연노랑), AgI(노랑)의 색 차이로 할로젠화 이온을 구별합니다.',fx:{v:'beaker',liq:[CL,CL],ppt:{c:[236,230,150],n:.7,k:'fine'},dur:7}},
+{id:'p8',c:'ppt',n:'크로뮴산 은 앙금',r:['K2CrO4','AgNO3'],eq:'2AgNO₃(aq) + K₂CrO₄(aq) → Ag₂CrO₄(s) + 2KNO₃(aq)',h:'neu',
+ obs:'노란 용액에서 벽돌색(적갈색) 앙금 생성',exp:'2Ag⁺ + CrO₄²⁻ → Ag₂CrO₄↓. 모어법 적정의 종말점 지시 반응입니다.',fx:{v:'beaker',liq:[[240,210,30,.6],[240,225,150,.18]],ppt:{c:[150,46,30],n:.75,k:'fine'},dur:7}},
+{id:'p9',c:'ppt',n:'철(III) 이온 검출 (혈적색 착이온)',r:['FeCl3','KSCN'],eq:'FeCl₃(aq) + 3KSCN(aq) → Fe(SCN)₃(aq) + 3KCl(aq)',h:'neu',
+ obs:'황갈색 용액이 핏빛 붉은색으로 변함',exp:'Fe³⁺가 SCN⁻와 결합해 짙은 붉은색 착이온 [Fe(SCN)]²⁺ 등을 만듭니다. 매우 예민한 Fe³⁺ 검출 반응입니다.',fx:{v:'beaker',liq:[[205,140,30,.6],[140,10,16,.88]],dur:5}},
+{id:'p10',c:'ppt',n:'수산화 마그네슘 앙금',r:['MgSO4','NaOH'],eq:'MgSO₄(aq) + 2NaOH(aq) → Mg(OH)₂(s) + Na₂SO₄(aq)',h:'neu',
+ obs:'흰색 젤 상태의 앙금 생성',exp:'Mg²⁺ + 2OH⁻ → Mg(OH)₂↓.',fx:{v:'beaker',liq:[CL,CL],ppt:{c:[244,246,248],n:.6,k:'gel'},ph:[6.5,10],dur:8}},
+{id:'p11',c:'ppt',n:'수산화 철(II) 앙금',r:['FeSO4','NaOH'],eq:'FeSO₄(aq) + 2NaOH(aq) → Fe(OH)₂(s) + Na₂SO₄(aq)',h:'neu',
+ obs:'탁한 녹색 앙금 생성, 공기와 닿는 표면은 갈색으로 변해 감',exp:'Fe²⁺ + 2OH⁻ → Fe(OH)₂↓. 공기 중 산소에 의해 서서히 Fe(OH)₃로 산화됩니다.',fx:{v:'beaker',liq:[[150,200,150,.35],[205,215,200,.15]],ppt:{c:[88,120,90],n:.75,k:'gel'},ph:[4,9],dur:8}},
+{id:'p12',c:'ppt',n:'싸이오황산 나트륨과 염산 (황 콜로이드)',r:['Na2S2O3','HCl'],eq:'Na₂S₂O₃(aq) + 2HCl(aq) → 2NaCl(aq) + S(s) + SO₂(g) + H₂O(l)',h:'neu',g:['SO₂'],
+ obs:'맑던 용액이 서서히 뿌연 연노란색으로 흐려짐',exp:'싸이오황산 이온이 산에서 분해되어 미세한 황 입자가 생깁니다. 흐려지는 시간으로 반응 속도를 측정하는 대표 실험입니다.',fx:{v:'flask',liq:[CL,[240,232,170,.2]],ppt:{c:[240,230,170],n:.6,k:'colloid'},dur:10}},
+{id:'p13',c:'ppt',n:'테트라암민 구리 착이온',r:['CuSO4','NH3'],eq:'CuSO₄(aq) + 4NH₃(aq) → [Cu(NH₃)₄]SO₄(aq)',h:'exo',
+ obs:'하늘색 용액이 짙은 남청색으로 변함',exp:'암모니아 분자 4개가 Cu²⁺에 배위 결합해 진한 청색의 착이온 [Cu(NH₃)₄]²⁺를 만듭니다.',fx:{v:'beaker',liq:[[40,120,230,.55],[24,38,172,.88]],ph:[4,10.5],dur:6}},
+{id:'p14',c:'ppt',n:'크로뮴산 납 앙금 (크롬 옐로)',r:['PbNO32','K2CrO4'],eq:'Pb(NO₃)₂(aq) + K₂CrO₄(aq) → PbCrO₄(s) + 2KNO₃(aq)',h:'neu',
+ obs:'진한 노란색 앙금 생성',exp:'Pb²⁺ + CrO₄²⁻ → PbCrO₄↓. 과거 "크롬 옐로" 안료로 쓰였던 물질입니다.',fx:{v:'beaker',liq:[CL,[240,225,150,.15]],ppt:{c:[246,188,20],n:.8,k:'fine'},dur:7}},
+// ---------- 연소·분해·합성 ----------
+{id:'c1',c:'comb',n:'수소의 연소 (폭명기)',r:['H2','O2'],eq:'2H₂(g) + O₂(g) → 2H₂O(g)',cond:{ig:1},h:'exo',
+ obs:'점화하는 순간 섬광과 폭발음, 용기 벽에 물방울(수증기)이 맺힘',exp:'수소와 산소가 2:1 부피비로 섞인 혼합 기체는 점화 시 폭발적으로 반응해 물이 됩니다. 연쇄 반응으로 진행되는 대표적인 발열 반응입니다(ΔH = −572 kJ).',
+ fx:{v:'jar',flash:1,boom:1,flame:{c:[255,200,140],s:1.2,brief:1},fume:{c:STEAM,a:.25,n:.8},dew:1,dT:600,dur:3,gasIn:true}},
+{id:'c2',c:'comb',n:'물의 전기분해',r:['H2O'],eq:'2H₂O(l) → 2H₂(g) + O₂(g)',cond:{el:1},h:'endo',g:['H₂','O₂'],
+ obs:'(−)극에서 수소, (+)극에서 산소가 2:1 부피비로 모임',exp:'전기 에너지로 물을 분해합니다. (−)극: 4H₂O + 4e⁻ → 2H₂ + 4OH⁻, (+)극: 2H₂O → O₂ + 4H⁺ + 4e⁻. 순수한 물은 전류가 잘 흐르지 않아 전해질을 조금 넣습니다.',
+ fx:{v:'electro',liq:[CL,CL],elec:{ga:'H₂',gb:'O₂',ra:1,rb:.5},dur:10}},
+{id:'c3',c:'comb',n:'과산화 수소 분해 (코끼리 치약)',r:['H2O2'],eq:'2H₂O₂(aq) → 2H₂O(l) + O₂(g)',cond:{cat:['MnO2','Pt']},h:'exo',g:['O₂'],
+ obs:'촉매를 넣자마자 산소 거품이 폭발적으로 솟구쳐 넘침, 뜨거운 김 발생',exp:'이산화 망가니즈는 자신은 변하지 않으면서 활성화 에너지를 낮추는 촉매입니다. 세제가 섞여 있으면 산소가 거품에 갇혀 "코끼리 치약"처럼 분출합니다.',
+ fx:{v:'flask',liq:[CL,[150,150,150,.25]],bub:2,foam:1,fume:{c:STEAM,a:.2,n:.7},dT:48,dur:8}},
+{id:'c4',c:'comb',n:'석회석의 열분해',r:['CaCO3'],eq:'CaCO₃(s) → CaO(s) + CO₂(g)',cond:{T:850},h:'endo',g:['CO₂'],
+ obs:'고온에서 겉모습은 비슷한 흰 고체로 남지만 질량이 줄고 기체 발생',exp:'약 840°C 이상에서 탄산 칼슘이 생석회와 이산화 탄소로 분해됩니다. 시멘트 제조의 핵심 공정입니다.',
+ fx:{v:'crucible',sol:{k:'pile',c:[235,232,225],c1:[244,243,238]},glow:.9,fume:{c:[220,220,220],a:.08,n:.4},dur:8}},
+{id:'c5',c:'comb',n:'하버-보슈 암모니아 합성',r:['N2','H2'],eq:'N₂(g) + 3H₂(g) ⇌ 2NH₃(g)',cond:{T:400,Tmax:600,cat:['Fe'],pr:1},h:'exo',g:['NH₃'],
+ obs:'고온·고압의 반응기에서 철 촉매층이 달아오르고 암모니아 생성',exp:'발열·몰수 감소 반응이므로 저온·고압이 평형에 유리하지만, 반응 속도를 위해 400~500°C, 약 200기압, 철 촉매를 사용합니다(르샤틀리에 원리와 속도의 절충).',
+ fx:{v:'reactor',glow:.7,dur:9,gasIn:true}},
+{id:'c6',c:'comb',n:'나트륨과 물',r:['H2O','Na'],eq:'2Na(s) + 2H₂O(l) → 2NaOH(aq) + H₂(g)',h:'exo',g:['H₂'],
+ obs:'나트륨이 녹아 은빛 구슬이 되어 수면 위를 빠르게 돌아다니며 수소 발생, 용액은 염기성',exp:'알칼리 금속은 물과 격렬히 반응해 수소와 수산화물을 만듭니다. 반응열로 나트륨이 녹고, 발생한 수소에 불이 붙기도 합니다. 페놀프탈레인을 넣으면 붉게 변합니다.',
+ fx:{v:'beaker',liq:[CL,CL],ph:[7,13],bub:.5,sol:{k:'float',c:[214,215,220]},flame:{c:[255,196,70],s:.42,at:'solid'},fume:{c:STEAM,a:.2,n:.5},dT:38,dur:7,snd:'hiss'}},
+{id:'c7',c:'comb',n:'나트륨과 염소 (소금 합성)',r:['Cl2','Na'],eq:'2Na(s) + Cl₂(g) → 2NaCl(s)',cond:{ig:1},h:'exo',
+ obs:'황록색 염소 속에서 나트륨이 밝은 노란 불꽃을 내며 타고 흰 연기(NaCl) 생성',exp:'금속 나트륨이 전자를 잃어 Na⁺, 염소가 전자를 얻어 Cl⁻가 되어 이온 결합 화합물 염화 나트륨이 됩니다.',
+ fx:{v:'jar',gfill0:{c:[190,210,90],a:.38},gfill:{c:[244,244,240],a:.55},sol:{k:'ribbon',c:[214,215,220]},flame:{c:[255,205,60],s:1},flash:.3,fume:{c:[244,244,240],a:.25,n:.5},dT:600,dur:7,gasIn:true,snd:'burn'}},
+{id:'c8',c:'comb',n:'철과 황의 화합 (황화 철)',r:['Fe','S'],eq:'Fe(s) + S(s) → FeS(s)',cond:{T:600},h:'exo',
+ obs:'가열하면 혼합물이 붉게 달아오르며 반응이 스스로 퍼지고 검은 고체 생성',exp:'혼합물은 자석으로 철을 분리할 수 있지만, 화합물 FeS는 자석에 붙지 않습니다. 혼합물과 화합물의 차이를 보여 주는 실험입니다.',
+ fx:{v:'crucible',sol:{k:'pile',c:[150,150,96],c1:[46,44,42]},glow:1.3,fume:{c:[225,215,150],a:.12,n:.4},dT:300,dur:7}},
+{id:'c9',c:'comb',n:'마그네슘의 연소',r:['Mg','O2'],eq:'2Mg(s) + O₂(g) → 2MgO(s)',cond:{ig:1},h:'exo',
+ obs:'눈부신 백색 섬광을 내며 타고 흰색 산화 마그네슘 가루가 남음',exp:'마그네슘이 산소와 결합하며 강한 빛과 열(약 3000°C)을 냅니다. 과거 사진 플래시에 쓰였습니다. 맨눈으로 직접 보면 안 되는 밝기입니다.',
+ fx:{v:'crucible',sol:{k:'ribbon',c:[206,209,213]},flame:{c:[255,255,255],s:1.3},flash:.9,fume:{c:[246,246,246],a:.32,n:1},ash:[244,244,242],dT:2400,dur:6,snd:'burn'}},
+{id:'c10',c:'comb',n:'설탕의 탈수 (탄소 기둥)',r:['sugar','H2SO4c'],eq:'C₁₂H₂₂O₁₁(s) → 12C(s) + 11H₂O(g)',h:'exo',g:['H₂O'],
+ obs:'설탕이 누렇게, 갈색으로, 검게 변하다가 김을 내뿜으며 검은 탄소 기둥이 솟아오름',exp:'진한 황산의 강한 탈수 작용으로 설탕에서 H와 O가 2:1(물)로 빠져나가고 탄소만 남습니다. 발생한 수증기가 탄소를 부풀려 다공성 기둥이 됩니다. 진한 황산은 촉매처럼 식에서 생략해 씁니다.',
+ fx:{v:'beaker',col:1,sol:{k:'pile',c:[250,250,247],c1:[20,18,18],fast:1},fume:{c:STEAM,a:.25,n:1},dT:95,dur:10,snd:'hiss'}},
+{id:'c11',c:'comb',n:'메테인의 연소',r:['CH4','O2'],eq:'CH₄(g) + 2O₂(g) → CO₂(g) + 2H₂O(g)',cond:{ig:1},h:'exo',g:['CO₂'],
+ obs:'푸른 불꽃을 내며 조용히 연소, 차가운 유리에 물방울이 맺힘',exp:'도시가스의 주성분인 메테인이 완전 연소하면 이산화 탄소와 물이 됩니다(ΔH = −890 kJ). 산소가 부족하면 그을음과 일산화 탄소가 생깁니다.',
+ fx:{v:'jar',flame:{c:[90,150,255],s:1,at:'mouth'},dew:1,dT:700,dur:7,gasIn:true,snd:'burn'}},
+{id:'c12',c:'comb',n:'숯의 연소',r:['C','O2'],eq:'C(s) + O₂(g) → CO₂(g)',cond:{ig:1},h:'exo',g:['CO₂'],
+ obs:'산소 속에서 숯이 밝은 주황빛으로 달아오르며 불티를 냄',exp:'탄소가 산소와 결합해 이산화 탄소가 됩니다. 순수한 산소 속에서는 공기 중보다 훨씬 밝고 빠르게 탑니다.',
+ fx:{v:'jar',sol:{k:'pile',c:[28,28,30],c1:[60,58,58]},glow:1.4,spark:{c:[255,180,90],n:.5},flame:{c:[255,170,80],s:.45,at:'solid'},dT:800,dur:7,gasIn:true,snd:'burn'}},
+{id:'c13',c:'comb',n:'황의 연소',r:['S','O2'],eq:'S(s) + O₂(g) → SO₂(g)',cond:{ig:1},h:'exo',g:['SO₂'],
+ obs:'산소 속에서 선명한 청자색 불꽃을 내며 연소, 자극성 기체 발생',exp:'황이 연소해 이산화 황이 됩니다. SO₂는 물에 녹아 아황산이 되며 산성비의 원인 물질입니다.',
+ fx:{v:'jar',sol:{k:'pile',c:[235,210,55],c1:[190,150,40]},flame:{c:[95,110,255],s:.75,at:'solid'},gfill:{c:[235,235,240],a:.2},dT:500,dur:7,gasIn:true,snd:'burn'}},
+{id:'c14',c:'comb',n:'염소산 칼륨의 열분해 (산소 발생)',r:['KClO3'],eq:'2KClO₃(s) → 2KCl(s) + 3O₂(g)',cond:{T:250,cat:['MnO2']},h:'exo',g:['O₂'],
+ obs:'흰 고체가 녹으며 산소 기체 발생',exp:'이산화 망가니즈 촉매가 분해 온도를 크게 낮춥니다. 교과서의 고전적인 산소 발생 반응입니다.',
+ fx:{v:'tube',sol:{k:'pile',c:WH,c1:[232,232,230]},fume:{c:[230,230,230],a:.06,n:.3},glow:.2,dur:8}},
+{id:'c15',c:'comb',n:'접촉법 (삼산화 황 합성)',r:['SO2','O2'],eq:'2SO₂(g) + O₂(g) ⇌ 2SO₃(g)',cond:{T:400,Tmax:620,cat:['V2O5','Pt']},h:'exo',g:['SO₃'],
+ obs:'촉매층을 통과하며 삼산화 황 생성',exp:'황산 공업의 핵심 단계입니다. 발열 반응이므로 온도가 너무 높으면 평형이 역반응 쪽으로 이동해 수율이 떨어지므로 400~450°C에서 V₂O₅ 촉매를 씁니다.',
+ fx:{v:'reactor',glow:.6,dur:8,gasIn:true}},
+{id:'c16',c:'comb',n:'오스트발트법 (암모니아 산화)',r:['NH3','O2'],eq:'4NH₃(g) + 5O₂(g) → 4NO(g) + 6H₂O(g)',cond:{T:800,cat:['Pt']},h:'exo',g:['NO'],
+ obs:'백금 그물이 붉게 달아오른 채 반응이 계속됨',exp:'질산 제조 공정의 첫 단계입니다. 생성된 NO는 산소와 반응해 NO₂가 되고, 물에 흡수되어 질산이 됩니다.',
+ fx:{v:'reactor',glow:1.3,dur:8,gasIn:true}},
+{id:'c17',c:'comb',n:'에탄올의 연소',r:['C2H5OH','O2'],eq:'C₂H₅OH(l) + 3O₂(g) → 2CO₂(g) + 3H₂O(g)',cond:{ig:1},h:'exo',g:['CO₂'],
+ obs:'옅은 푸른색의 조용한 불꽃',exp:'알코올 램프의 연소 반응입니다. 탄소 수가 적어 그을음이 거의 없는 불꽃을 냅니다.',
+ fx:{v:'crucible',liq0:1,flame:{c:[110,150,255],s:.9,tip:[255,180,90]},dT:600,dur:7,snd:'burn'}},
+{id:'c18',c:'comb',n:'탄산수소 나트륨의 열분해',r:['NaHCO3'],eq:'2NaHCO₃(s) → Na₂CO₃(s) + H₂O(g) + CO₂(g)',cond:{T:150},h:'endo',g:['CO₂'],
+ obs:'시험관 입구에 물방울이 맺히고 기체 발생',exp:'베이킹 소다가 빵을 부풀리는 원리입니다. 가열하면 이산화 탄소가 발생해 반죽을 부풀립니다.',
+ fx:{v:'tube',sol:{k:'pile',c:WH,c1:[238,238,236]},fume:{c:STEAM,a:.16,n:.5},dew:1,dur:8}},
+{id:'c19',c:'comb',n:'황산 구리 수화물의 탈수',r:['CuSO45'],eq:'CuSO₄·5H₂O(s) → CuSO₄(s) + 5H₂O(g)',cond:{T:200},h:'endo',g:['H₂O'],
+ obs:'푸른 결정이 흰색 가루로 변하고 수증기 발생',exp:'결정수를 잃으면 푸른색이 사라집니다. 흰색 무수 황산 구리는 물을 만나면 다시 푸르게 변해 수분 검출에 쓰입니다(가역 반응).',
+ fx:{v:'crucible',sol:{k:'pile',c:[40,110,220],c1:[228,228,222]},fume:{c:STEAM,a:.2,n:.6},dur:8}},
+{id:'c20',c:'comb',n:'강철솜의 연소',r:['Fe','O2'],eq:'4Fe(s) + 3O₂(g) → 2Fe₂O₃(s)',cond:{ig:1},h:'exo',
+ obs:'산소 속에서 강철솜이 불꽃을 튀기며 타고 질량이 증가',exp:'철이 산소와 결합하므로 생성물의 질량은 처음 철보다 커집니다. 질량 보존 법칙을 확인하는 실험입니다.',
+ fx:{v:'jar',sol:{k:'pile',c:[122,124,130],c1:[70,50,46]},glow:1.2,spark:{c:[255,190,100],n:1.6},dT:900,dur:7,gasIn:true,snd:'burn'}},
+{id:'c21',c:'comb',n:'다이크로뮴산 암모늄의 분해 (화산 실험)',r:['NH42Cr2O7'],eq:'(NH₄)₂Cr₂O₇(s) → Cr₂O₃(s) + N₂(g) + 4H₂O(g)',cond:{ig:1},h:'exo',g:['N₂'],
+ obs:'주황색 결정이 불티를 내며 분해되고 부피가 큰 암녹색 재가 화산처럼 쌓임',exp:'한 화합물 안에서 NH₄⁺의 질소는 산화되고 Cr₂O₇²⁻의 크로뮴은 환원되는 분자 내 산화·환원 반응입니다. 시연은 반드시 환기 장치 안에서 이루어집니다.',
+ fx:{v:'crucible',sol:{k:'pile',c:[236,112,30],c1:[44,78,50],grow:1.6},spark:{c:[255,170,70],n:1.2},flame:{c:[255,150,60],s:.5},fume:{c:[90,110,90],a:.16,n:.6},dT:400,dur:8,snd:'hiss'}},
+{id:'c22',c:'comb',n:'염화 구리 수용액의 전기분해',r:['CuCl2'],eq:'CuCl₂(aq) → Cu(s) + Cl₂(g)',cond:{el:1},h:'endo',g:['Cl₂'],
+ obs:'(−)극에 붉은 구리가 석출되고 (+)극에서 황록색 염소 기체 발생, 용액 색이 옅어짐',exp:'(−)극: Cu²⁺ + 2e⁻ → Cu, (+)극: 2Cl⁻ → Cl₂ + 2e⁻. 이온이 전극에서 전자를 주고받아 분해됩니다.',
+ fx:{v:'electro',liq:[[40,170,170,.5],[150,205,205,.2]],elec:{ga:null,gb:'Cl₂',ra:0,rb:.7,dep:cu,bc:[200,215,120]},dur:10}},
+{id:'c23',c:'comb',n:'구리의 산화',r:['Cu','O2'],eq:'2Cu(s) + O₂(g) → 2CuO(s)',cond:{T:300},h:'exo',
+ obs:'붉은 구리 가루가 검은색 산화 구리로 변하고 질량 증가',exp:'구리와 산소는 항상 4:1의 질량비로 결합합니다(일정 성분비 법칙).',
+ fx:{v:'crucible',sol:{k:'pile',c:cu,c1:[32,30,30]},glow:.4,dur:8}},
+// ---------- 희귀·특수 ----------
+{id:'x2',c:'rare',n:'칼륨과 물',r:['H2O','K'],eq:'2K(s) + 2H₂O(l) → 2KOH(aq) + H₂(g)',h:'exo',g:['H₂'],
+ obs:'닿자마자 연보라색 불꽃을 내며 수면을 격렬히 돌아다님',exp:'칼륨은 나트륨보다 반응성이 커서 발생한 수소에 즉시 불이 붙습니다. 불꽃의 연보라색은 칼륨의 불꽃 반응 색입니다.',
+ fx:{v:'beaker',liq:[CL,CL],ph:[7,13.5],bub:.6,sol:{k:'float',c:[206,208,214]},flame:{c:[205,150,255],s:.6,at:'solid'},spark:{c:[230,190,255],n:.5},fume:{c:STEAM,a:.22,n:.6},dT:55,dur:6,snd:'hiss'}},
+{id:'x1',c:'rare',n:'리튬과 물',r:['H2O','Li'],eq:'2Li(s) + 2H₂O(l) → 2LiOH(aq) + H₂(g)',h:'exo',g:['H₂'],
+ obs:'물 위에 떠서 잔잔하게 기포를 내며 서서히 녹음',exp:'리튬은 알칼리 금속 중 물과 가장 온화하게 반응합니다. 같은 족에서 아래로 갈수록 반응성이 커지는 경향을 보여 줍니다.',
+ fx:{v:'beaker',liq:[CL,CL],ph:[7,12],bub:.7,sol:{k:'float',c:[205,205,208],slow:1},dT:18,dur:9}},
+{id:'x3',c:'rare',n:'루비듐과 물',r:['H2O','Rb'],eq:'2Rb(s) + 2H₂O(l) → 2RbOH(aq) + H₂(g)',h:'exo',g:['H₂'],
+ obs:'닿는 즉시 적자색 불꽃과 함께 폭발적으로 반응',exp:'루비듐은 칼륨보다도 반응성이 큽니다. 밀도가 물보다 커서 가라앉으며 격렬히 반응합니다.',
+ fx:{v:'beaker',liq:[CL,CL],ph:[7,14],bub:1.2,flame:{c:[225,95,175],s:.9,at:'surface'},flash:.5,boom:.6,spark:{c:[240,150,200],n:1},fume:{c:STEAM,a:.3,n:1},dT:80,dur:4}},
+{id:'x4',c:'rare',n:'세슘과 물',r:['H2O','Cs'],eq:'2Cs(s) + 2H₂O(l) → 2CsOH(aq) + H₂(g)',h:'exo',g:['H₂'],
+ obs:'물에 닿는 순간 폭발, 물기둥과 흰 연기',exp:'세슘은 안정한 알칼리 금속 중 반응성이 가장 큽니다. 이온화 에너지가 매우 작아 전자를 쉽게 잃습니다.',
+ fx:{v:'beaker',liq:[CL,CL],ph:[7,14],bub:1.6,flame:{c:[150,140,255],s:1,at:'surface',brief:1},flash:1,boom:1,spark:{c:[200,200,255],n:1.6},fume:{c:STEAM,a:.35,n:1.4},dT:95,dur:3.5}},
+{id:'x5',c:'rare',n:'왕수에 녹는 금',r:['HCl','HNO3','Au'],eq:'Au(s) + HNO₃(aq) + 4HCl(aq) → HAuCl₄(aq) + NO(g) + 2H₂O(l)',h:'exo',g:['NO'],
+ obs:'어떤 산에도 녹지 않던 금이 서서히 녹아 노란 용액이 됨',exp:'진한 염산과 질산을 3:1로 섞은 왕수는, 질산이 금을 산화시키고 염화 이온이 Au³⁺와 착이온 [AuCl₄]⁻를 만들어 평형을 계속 이동시키므로 금을 녹일 수 있습니다.',
+ fx:{v:'beaker',liq:[[236,232,205,.14],[236,190,40,.62]],bub:.5,sol:{k:'gran',c:[228,182,62],dis:1},fume:{c:[170,112,52],a:.2,n:.4},dT:10,dur:10}},
+{id:'x6',c:'rare',n:'산화 수은의 열분해 (라부아지에)',r:['HgO'],eq:'2HgO(s) → 2Hg(l) + O₂(g)',cond:{T:500},h:'endo',g:['O₂'],
+ obs:'주황색 가루가 은빛 액체 금속 방울로 변하고 산소 발생',exp:'프리스틀리와 라부아지에가 산소를 발견하고 연소 이론을 세운 역사적인 반응입니다. 수은 증기는 유독하므로 현재는 영상 자료로만 다룹니다.',
+ fx:{v:'tube',sol:{k:'pile',c:[222,92,40],c1:[205,208,214],bead:1},glow:.3,dur:9}},
+{id:'x7',c:'rare',n:'아연과 아이오딘',r:['Zn','I2'],eq:'Zn(s) + I₂(s) → ZnI₂(s)',h:'exo',
+ obs:'물 몇 방울을 계기로 반응이 시작되어 열과 함께 보라색 아이오딘 증기가 피어오름',exp:'금속과 할로젠이 직접 화합해 이온 결합 화합물을 만듭니다. 반응열로 남은 아이오딘이 승화해 보라색 증기가 보입니다.',
+ fx:{v:'crucible',sol:{k:'pile',c:[90,80,100],c1:[225,220,205]},fume:{c:[125,40,155],a:.42,n:1},dT:120,dur:7,snd:'hiss'}},
+{id:'x8',c:'rare',n:'아이오딘의 승화',r:['I2'],eq:'I₂(s) → I₂(g)',cond:{T:115},h:'endo',g:['I₂'],
+ obs:'검보라색 결정이 액체를 거치지 않고 짙은 보라색 증기로 변함',exp:'아이오딘은 분자 사이 인력이 약해 가열하면 쉽게 승화합니다. 증기는 차가운 면에서 다시 바늘 모양 결정이 됩니다(물리 변화).',
+ fx:{v:'flask',sol:{k:'pile',c:[58,40,70],c1:[58,40,70],shrink:.6},gfill:{c:[120,40,150],a:.6},fume:{c:[120,40,150],a:.25,n:.4},dur:8}},
+{id:'x9',c:'rare',n:'수산화 바륨과 염화 암모늄 (흡열 반응)',r:['BaOH2','NH4Cl'],eq:'Ba(OH)₂·8H₂O(s) + 2NH₄Cl(s) → BaCl₂(aq) + 2NH₃(g) + 10H₂O(l)',h:'endo',g:['NH₃'],
+ obs:'두 고체를 섞으면 질척한 액체가 되며 온도가 영하로 떨어져 비커 벽에 성에가 낌',exp:'대표적인 자발적 흡열 반응입니다. 엔탈피는 증가하지만 고체에서 액체·기체가 생겨 엔트로피가 크게 증가하므로 자발적으로 일어납니다.',
+ fx:{v:'beaker',liq:[[232,236,238,.5],[232,236,238,.55]],lvl:[.05,.22],frost:1,fume:{c:[230,235,240],a:.08,n:.3},dT:-45,dur:8,solidMix:1}},
+{id:'x10',c:'rare',n:'주석 나무',r:['SnCl2','Zn'],eq:'Zn(s) + SnCl₂(aq) → ZnCl₂(aq) + Sn(s)',h:'exo',
+ obs:'아연 표면에서 은회색 주석 결정이 깃털처럼 자람',exp:'아연이 주석보다 이온화 경향이 커서 Sn²⁺를 환원시킵니다. 석출된 주석이 가지 모양 결정으로 성장합니다.',
+ fx:{v:'beaker',liq:[CL,CL],sol:{k:'wire',c:[172,177,187],tree:[205,208,212]},dT:3,dur:10}},
+{id:'x11',c:'rare',n:'산화 텅스텐의 수소 환원',r:['WO3','H2'],eq:'WO₃(s) + 3H₂(g) → W(s) + 3H₂O(g)',cond:{T:800},h:'endo',g:['H₂O'],
+ obs:'노란 산화물 가루가 회색 금속 텅스텐 분말로 변함',exp:'텅스텐은 녹는점(3422°C)이 모든 금속 중 가장 높아 녹여서 제련하기 어려우므로, 산화물을 수소로 환원해 분말로 얻습니다.',
+ fx:{v:'crucible',sol:{k:'pile',c:[222,222,92],c1:[122,126,132]},glow:1,fume:{c:STEAM,a:.12,n:.4},dur:8,gasIn:true}},
+{id:'x12',c:'rare',n:'크롤법 (타이타늄 제련)',r:['TiCl4','Mg'],eq:'TiCl₄(l) + 2Mg(l) → Ti(s) + 2MgCl₂(l)',cond:{T:850},h:'exo',
+ obs:'밀폐된 반응기 안에서 스펀지 모양의 타이타늄 금속 생성',exp:'타이타늄은 고온에서 산소·질소와 쉽게 반응하므로 아르곤 분위기에서 마그네슘으로 환원합니다. 가볍고 강해 항공기·인공 관절에 쓰입니다.',
+ fx:{v:'reactor',glow:1.1,dur:9}},
+{id:'x13',c:'rare',n:'비활성 기체 화합물 (사플루오린화 제논)',r:['Xe','F2'],eq:'Xe(g) + 2F₂(g) → XeF₄(s)',cond:{T:400,cat:['Ni']},h:'exo',
+ obs:'니켈 용기 안에서 무색 결정 생성',exp:'1962년 이후 "비활성 기체는 화합물을 만들지 않는다"는 통념이 깨졌습니다. 원자가 큰 제논은 전기 음성도가 가장 큰 플루오린과 결합할 수 있습니다.',
+ fx:{v:'reactor',glow:.5,dur:8,gasIn:true}},
+{id:'x15',c:'rare',n:'산화 납의 탄소 환원',r:['PbO','C'],eq:'2PbO(s) + C(s) → 2Pb(l) + CO₂(g)',cond:{T:700},h:'endo',g:['CO₂'],
+ obs:'주황빛 가루 속에서 은회색 금속 납 방울이 생김',exp:'납은 반응성이 비교적 작아 탄소로 쉽게 환원됩니다. 인류가 아주 일찍부터 제련한 금속 중 하나입니다.',
+ fx:{v:'crucible',sol:{k:'pile',c:[232,160,50],c1:[150,154,160],bead:1},glow:.9,fume:{c:[210,210,210],a:.1,n:.4},dur:8}}
+];
+// ---------- 원소 ----------
+const ELS=("H|수소|Hydrogen|1.008;He|헬륨|Helium|4.0026;Li|리튬|Lithium|6.94;Be|베릴륨|Beryllium|9.0122;B|붕소|Boron|10.81;C|탄소|Carbon|12.011;N|질소|Nitrogen|14.007;O|산소|Oxygen|15.999;F|플루오린|Fluorine|18.998;Ne|네온|Neon|20.180;"+
+"Na|나트륨(소듐)|Sodium|22.990;Mg|마그네슘|Magnesium|24.305;Al|알루미늄|Aluminium|26.982;Si|규소|Silicon|28.085;P|인|Phosphorus|30.974;S|황|Sulfur|32.06;Cl|염소|Chlorine|35.45;Ar|아르곤|Argon|39.95;"+
+"K|칼륨(포타슘)|Potassium|39.098;Ca|칼슘|Calcium|40.078;Sc|스칸듐|Scandium|44.956;Ti|타이타늄|Titanium|47.867;V|바나듐|Vanadium|50.942;Cr|크로뮴|Chromium|51.996;Mn|망가니즈|Manganese|54.938;Fe|철|Iron|55.845;Co|코발트|Cobalt|58.933;Ni|니켈|Nickel|58.693;Cu|구리|Copper|63.546;Zn|아연|Zinc|65.38;Ga|갈륨|Gallium|69.723;Ge|저마늄|Germanium|72.630;As|비소|Arsenic|74.922;Se|셀레늄|Selenium|78.971;Br|브로민|Bromine|79.904;Kr|크립톤|Krypton|83.798;"+
+"Rb|루비듐|Rubidium|85.468;Sr|스트론튬|Strontium|87.62;Y|이트륨|Yttrium|88.906;Zr|지르코늄|Zirconium|91.224;Nb|나이오븀|Niobium|92.906;Mo|몰리브데넘|Molybdenum|95.95;Tc|테크네튬|Technetium|(98);Ru|루테늄|Ruthenium|101.07;Rh|로듐|Rhodium|102.91;Pd|팔라듐|Palladium|106.42;Ag|은|Silver|107.87;Cd|카드뮴|Cadmium|112.41;In|인듐|Indium|114.82;Sn|주석|Tin|118.71;Sb|안티모니|Antimony|121.76;Te|텔루륨|Tellurium|127.60;I|아이오딘|Iodine|126.90;Xe|제논|Xenon|131.29;"+
+"Cs|세슘|Caesium|132.91;Ba|바륨|Barium|137.33;La|란타넘|Lanthanum|138.91;Ce|세륨|Cerium|140.12;Pr|프라세오디뮴|Praseodymium|140.91;Nd|네오디뮴|Neodymium|144.24;Pm|프로메튬|Promethium|(145);Sm|사마륨|Samarium|150.36;Eu|유로퓸|Europium|151.96;Gd|가돌리늄|Gadolinium|157.25;Tb|터븀|Terbium|158.93;Dy|디스프로슘|Dysprosium|162.50;Ho|홀뮴|Holmium|164.93;Er|어븀|Erbium|167.26;Tm|툴륨|Thulium|168.93;Yb|이터븀|Ytterbium|173.05;Lu|루테튬|Lutetium|174.97;"+
+"Hf|하프늄|Hafnium|178.49;Ta|탄탈럼|Tantalum|180.95;W|텅스텐|Tungsten|183.84;Re|레늄|Rhenium|186.21;Os|오스뮴|Osmium|190.23;Ir|이리듐|Iridium|192.22;Pt|백금|Platinum|195.08;Au|금|Gold|196.97;Hg|수은|Mercury|200.59;Tl|탈륨|Thallium|204.38;Pb|납|Lead|207.2;Bi|비스무트|Bismuth|208.98;Po|폴로늄|Polonium|(209);At|아스타틴|Astatine|(210);Rn|라돈|Radon|(222);"+
+"Fr|프랑슘|Francium|(223);Ra|라듐|Radium|(226);Ac|악티늄|Actinium|(227);Th|토륨|Thorium|232.04;Pa|프로트악티늄|Protactinium|231.04;U|우라늄|Uranium|238.03;Np|넵투늄|Neptunium|(237);Pu|플루토늄|Plutonium|(244);Am|아메리슘|Americium|(243);Cm|퀴륨|Curium|(247);Bk|버클륨|Berkelium|(247);Cf|캘리포늄|Californium|(251);Es|아인슈타이늄|Einsteinium|(252);Fm|페르뮴|Fermium|(257);Md|멘델레븀|Mendelevium|(258);No|노벨륨|Nobelium|(259);Lr|로렌슘|Lawrencium|(266);"+
+"Rf|러더포듐|Rutherfordium|(267);Db|더브늄|Dubnium|(268);Sg|시보귬|Seaborgium|(269);Bh|보륨|Bohrium|(270);Hs|하슘|Hassium|(277);Mt|마이트너륨|Meitnerium|(278);Ds|다름슈타튬|Darmstadtium|(281);Rg|뢴트게늄|Roentgenium|(282);Cn|코페르니슘|Copernicium|(285);Nh|니호늄|Nihonium|(286);Fl|플레로븀|Flerovium|(289);Mc|모스코븀|Moscovium|(290);Lv|리버모륨|Livermorium|(293);Ts|테네신|Tennessine|(294);Og|오가네손|Oganesson|(294)")
+.split(';').map((s,i)=>{const [sym,ko,en,mass]=s.split('|');return {z:i+1,sym,ko,en,mass}});
+const ECAT={alkali:'알칼리 금속',alkaline:'알칼리 토금속',transition:'전이 금속',post:'전이후 금속',metalloid:'준금속',nonmetal:'비금속',halogen:'할로젠',noble:'비활성 기체',lanth:'란타넘족',act:'악티늄족'};
+const RARE=['Li','Be','Sc','Ti','Ga','Ge','Se','Rb','Sr','Zr','Nb','Mo','Tc','Pd','Ag','Cd','In','Sn','Sb','Te','I','Xe','Cs','Ba','La','Hf','Ta','W','Re','Os','Ir','Pt','Au','Hg','Tl','Pb','Bi','Fr','Ra','U'];
+const TIER={Li:0,Sr:0,Ba:0,Sn:0,Pb:0,Ti:0,Zr:0,I:0,Ag:0,Mo:0,W:0,Sb:0,Cd:0,Bi:0,Hg:0,Be:1,Ga:1,Ge:1,Se:1,Rb:1,Cs:1,Nb:1,La:1,Te:1,In:1,Xe:1,Tl:1,Ta:1,Hf:1,Sc:1,Au:2,Pt:2,Pd:2,Re:2,Os:2,Ir:2,U:2,Tc:3,Fr:3,Ra:3};
+const TIERN=['일반','희귀','초희귀','전설'], TIERW=[10,5,2,.7];
+const ENOTE={H:'우주에서 가장 풍부하고 가장 가벼운 원소. 연료 전지와 암모니아 합성의 원료.',He:'끓는점이 가장 낮은 원소(−269°C). 반응하지 않아 풍선·MRI 냉각에 사용.',Li:'가장 가벼운 금속. 리튬 이온 전지의 핵심 소재.',Be:'가볍고 단단하며 X선을 잘 통과시켜 X선 창과 우주 망원경 거울에 사용.',C:'다이아몬드·흑연·그래핀 등 동소체가 다양하며 모든 유기 화합물의 뼈대.',N:'공기의 78%. 삼중 결합이 매우 강해 반응성이 낮음.',O:'공기의 21%. 연소와 호흡에 필요하며 지각에서 가장 풍부한 원소.',F:'전기 음성도가 가장 큰 원소. 거의 모든 원소와 반응.',Ne:'방전관에서 주황빛을 내는 비활성 기체.',Na:'물과 격렬히 반응하는 무른 금속. 석유 속에 보관. 불꽃색은 노란색.',Mg:'밝은 흰빛을 내며 타는 가벼운 금속. 엽록소의 중심 원소.',Al:'지각에서 가장 풍부한 금속. 표면의 치밀한 산화 피막이 내부를 보호.',Si:'반도체 산업의 기반이 되는 준금속. 모래와 유리의 주성분 원소.',P:'흰인은 공기 중에서 자연 발화. DNA와 ATP의 구성 원소.',S:'노란색 비금속 고체. 황산 제조와 고무 가황에 사용.',Cl:'황록색의 자극성 기체. 수돗물 소독과 표백에 사용.',K:'나트륨보다 반응성이 큰 알칼리 금속. 불꽃색은 보라색.',Ca:'뼈와 석회암의 주성분 원소. 불꽃색은 주황색.',Ti:'가볍고 강하며 부식에 강해 항공기·인공 관절에 사용.',Cr:'단단하고 광택이 나는 금속. 스테인리스강과 도금에 사용.',Mn:'강철의 강도를 높이는 합금 원소. MnO₂는 대표적인 촉매.',Fe:'가장 많이 쓰이는 금속. 헤모글로빈의 중심 원소이며 강자성.',Co:'푸른색 안료(코발트 블루)와 리튬 전지 양극재에 사용.',Ni:'부식에 강한 강자성 금속. 수소 첨가 반응의 촉매.',Cu:'전기 전도도가 은 다음으로 높은 붉은 금속. 불꽃색은 청록색.',Zn:'철의 부식을 막는 도금(함석)과 건전지 음극에 사용.',Ga:'녹는점이 약 30°C라 손바닥 위에서 녹는 금속. LED 소재.',Ge:'초기 트랜지스터에 쓰인 준금속. 광섬유와 적외선 광학에 사용.',As:'독성으로 유명한 준금속. 갈륨 비소 반도체에 사용.',Se:'빛을 받으면 전기 전도도가 커지는 광전 소재.',Br:'상온에서 액체인 유일한 비금속. 적갈색의 휘발성 액체.',Rb:'원자시계와 연구용으로 쓰이는 매우 반응성이 큰 알칼리 금속.',Sr:'불꽃놀이의 붉은색을 내는 원소.',Zr:'중성자를 잘 흡수하지 않아 원자로 연료 피복관에 사용.',Nb:'초전도 자석(MRI, 입자 가속기)에 쓰이는 금속.',Mo:'녹는점이 높아 고강도 합금강에 첨가.',Tc:'최초의 인공 원소. 안정 동위 원소가 없으며 핵의학 영상에 사용.',Pd:'자기 부피의 수백 배 수소를 흡수. 자동차 배기가스 촉매.',Ag:'전기·열 전도도가 가장 높은 금속. 빛 반사율도 최고.',Cd:'니켈-카드뮴 전지와 안료에 쓰였으나 독성이 큼.',In:'투명 전극(ITO)의 핵심 원소. 무른 은백색 금속.',Sn:'청동과 땜납의 성분. 저온에서 회색 주석으로 변하는 "주석 페스트" 현상.',Sb:'납 축전지 합금과 난연제에 쓰이는 준금속.',Te:'태양 전지(CdTe)와 열전 소재에 쓰이는 준금속.',I:'가열하면 보라색 증기로 승화하는 검보라색 고체. 갑상샘 호르몬의 구성 원소.',Xe:'플루오린과 화합물을 만드는 비활성 기체. 이온 추진 엔진의 추진제.',Cs:'안정 원소 중 반응성이 가장 큰 금속. 1초의 정의(세슘 원자시계)에 사용.',Ba:'불꽃놀이의 황록색. BaSO₄는 X선 조영제.',La:'란타넘족의 첫 원소. 카메라 렌즈 유리와 수소 저장 합금에 사용.',Nd:'가장 강한 영구 자석(네오디뮴 자석)의 주성분.',Eu:'지폐 위조 방지 형광 잉크와 붉은 형광체에 사용.',Gd:'MRI 조영제에 사용. 상온 근처에서 강자성을 띰.',Hf:'중성자를 잘 흡수해 원자로 제어봉에 사용.',Ta:'부식에 매우 강해 전자 기기 축전기와 인공 뼈에 사용.',W:'녹는점(3422°C)이 가장 높은 금속. 필라멘트와 초경 공구에 사용.',Re:'제트 엔진 터빈 블레이드용 초합금 원소.',Os:'밀도가 가장 큰 원소(22.59 g/cm³).',Ir:'가장 부식에 강한 금속. 공룡 멸종 지층(K-Pg 경계)의 단서.',Pt:'대표적인 귀금속 촉매. 연료 전지와 배기가스 정화에 사용.',Au:'반응성이 매우 작아 변하지 않는 노란 금속. 왕수에만 녹음.',Hg:'상온에서 액체인 유일한 금속. 증기는 유독.',Tl:'과거 쥐약에 쓰였던 독성이 강한 금속.',Pb:'무겁고 무른 금속. 납 축전지와 방사선 차폐에 사용.',Bi:'무지갯빛 산화 피막의 계단 모양 결정으로 유명. 위장약 성분.',Po:'마리 퀴리가 발견한 강한 알파선 방출 원소.',Rn:'라듐 붕괴로 생기는 방사성 기체. 실내 공기 오염 물질.',Fr:'자연계에 극미량만 존재하는 가장 불안정한 알칼리 금속(반감기 약 22분).',Ra:'퀴리 부부가 발견한 방사성 원소. 과거 야광 도료에 사용.',Th:'차세대 원자로 연료로 연구되는 방사성 금속.',U:'원자력 발전의 연료. U-235가 핵분열을 일으킴.',Pu:'원자로에서 만들어지는 인공 원소.',Am:'연기 감지기에 극미량 사용되는 인공 원소.',Og:'지금까지 확인된 가장 무거운 원소. 몇 개의 원자만 합성됨.'};
+
+// 기체 방전관 및 분광기 스펙트럼 데이터 (주요 방출선 파장 nm, 방전관 색, 설명)
+const SPEC_DATA={
+ H:{n:'수소 (발머 계열)',c:[255,95,145],lines:[656.3,486.1,434.0,410.2],desc:'전자가 n=3,4,5,6에서 n=2로 전이할 때 나타나는 대표적인 발머 계열 선 스펙트럼(Hα 656.3 nm 붉은색, Hβ 486.1 nm 청록색)입니다.'},
+ He:{n:'헬륨',c:[255,205,135],lines:[706.5,667.8,587.6,501.6,492.2,471.3,447.1],desc:'1868년 태양 개기일식 스펙트럼에서 지구보다 먼저 발견된 원소입니다. 587.6 nm의 밝은 노란선이 특징입니다.'},
+ Li:{n:'리튬',c:[255,46,84],lines:[670.8,610.4,497.2,460.3],desc:'670.8 nm의 강렬한 진홍색 방출선이 두드러집니다.'},
+ C:{n:'탄소',c:[150,190,255],lines:[658.8,589.0,538.0,505.2,477.2,426.7],desc:'이온화 탄소와 들뜬 탄소 원자가 내는 청백색 방출선입니다.'},
+ N:{n:'질소',c:[195,120,255],lines:[662.4,648.2,594.2,567.9,500.5,463.0,424.2],desc:'대기 상층부 오로라의 분홍·보라빛을 만드는 주원인 중 하나입니다.'},
+ O:{n:'산소',c:[160,225,255],lines:[777.4,645.6,615.8,533.0,436.8],desc:'극지방 오로라의 녹색·적색 발광과 천체 성운 분석에 핵심적인 방출선입니다.'},
+ Ne:{n:'네온',c:[255,78,32],lines:[703.2,692.9,650.7,640.2,633.4,614.3,609.6,594.5,585.2,540.1],desc:'붉은색과 주황색 영역에 촘촘한 방출선이 몰려 있어 네온사인의 강렬한 붉은빛을 만듭니다.'},
+ Na:{n:'나트륨',c:[255,195,40],lines:[589.0,589.6,568.8,616.1,498.3],desc:'589.0 nm와 589.6 nm의 매우 가까운 두 노란선(나트륨 D선)이 압도적으로 밝습니다.'},
+ Mg:{n:'마그네슘',c:[175,235,255],lines:[518.4,517.3,516.7,552.8,470.3],desc:'516.7~518.4 nm의 녹색 삼중선(Mg b선)이 태양 흡수 스펙트럼에서도 뚜렷하게 관찰됩니다.'},
+ K:{n:'칼륨',c:[205,155,255],lines:[766.5,769.9,693.9,580.2,404.4,404.7],desc:'적색 끝(766.5 nm)과 보라색 끝(404.4 nm)의 방출선이 합쳐져 연보라빛을 띱니다.'},
+ Ca:{n:'칼슘',c:[255,130,65],lines:[643.9,616.2,558.9,445.5,422.7,396.8,393.4],desc:'천문학에서 별의 스펙트럼 분류에 쓰이는 칼슘 H·K선(396.8, 393.4 nm)과 주황색 선이 특징입니다.'},
+ Fe:{n:'철',c:[185,210,255],lines:[649.5,613.7,561.6,532.8,527.0,516.7,495.8,489.1,466.8,438.4,430.8,404.6],desc:'전이 금속 특유의 복잡한 전자 배치로 인해 가시광선 전역에 수백 개의 선이 나타납니다.'},
+ Cu:{n:'구리',c:[60,230,180],lines:[578.2,570.0,521.8,515.3,510.6,465.1],desc:'510~522 nm의 선명한 녹색·청록색 방출선이 특징입니다.'},
+ Zn:{n:'아연',c:[150,210,255],lines:[636.2,481.1,472.2,468.0],desc:'청색 영역(468~481 nm)과 적색(636.2 nm)의 뚜렷한 방출선을 가집니다.'},
+ Kr:{n:'크립톤',c:[225,238,255],lines:[760.2,645.6,587.1,557.0,450.2,431.9],desc:'557.0 nm의 밝은 녹색선과 587.1 nm 황색선으로 백색에 가까운 빛을 냅니다.'},
+ Rb:{n:'루비듐',c:[225,90,170],lines:[780.0,794.8,629.8,421.6,420.2],desc:'적색·보라색 영역의 방출선으로 적자색을 띱니다.'},
+ Sr:{n:'스트론튬',c:[255,44,48],lines:[687.8,650.4,640.8,606.0,496.2,460.7],desc:'606~688 nm의 강한 적색선과 460.7 nm 청색선이 나타납니다.'},
+ Xe:{n:'제논',c:[175,205,255],lines:[688.2,618.2,541.9,529.2,484.4,467.1,450.1],desc:'청색·녹색 영역에 방출선이 고르게 분포해 제논 헤드라이트·플래시에 쓰입니다.'},
+ Cs:{n:'세슘',c:[145,130,255],lines:[697.3,672.3,621.3,459.3,455.5],desc:'455.5 nm와 459.3 nm의 밝은 청자색 방출선이 핵심입니다.'},
+ Ba:{n:'바륨',c:[175,240,85],lines:[649.7,614.2,585.4,553.5,524.2,493.4,455.4],desc:'553.5 nm의 녹색선이 강해 전체적으로 황록색 빛을 띱니다.'},
+ Au:{n:'금',c:[255,215,120],lines:[627.8,583.7,479.3,443.7],desc:'황금빛 금속 증기 방전에서 583.7 nm와 627.8 nm 방출선이 관찰됩니다.'},
+ Hg:{n:'수은',c:[165,220,255],lines:[579.1,577.0,546.1,435.8,404.7],desc:'형광등 내부 방전의 원리로, 435.8 nm(청색), 546.1 nm(녹색), 577/579 nm(황색)의 매우 날카로운 선이 나타납니다.'}
+};
+
+// 불꽃 반응
+const FLAME={
+Li:{n:'리튬',salt:'LiCl',name:'진홍색',c:[255,36,72],co:[150,36,120],coName:'자주색',lines:[670.8,610.4]},
+Na:{n:'나트륨',salt:'NaCl',name:'노란색',c:[255,190,36],co:[26,28,60],coName:'거의 보이지 않음',lines:[589.0,589.6]},
+K:{n:'칼륨',salt:'KCl',name:'연보라색',c:[196,140,255],co:[205,70,170],coName:'붉은 보라색',lines:[766.5,769.9,404.4]},
+Ca:{n:'칼슘',salt:'CaCl₂',name:'주황색(벽돌색)',c:[255,112,40],co:[90,150,120],coName:'옅은 녹색',lines:[622.0,554.0,422.7]},
+Sr:{n:'스트론튬',salt:'SrCl₂',name:'빨간색',c:[255,28,32],co:[150,40,150],coName:'자주색',lines:[650.0,606.0,687.8,460.7]},
+Ba:{n:'바륨',salt:'BaCl₂',name:'황록색',c:[168,232,70],co:[60,130,150],coName:'청록색',lines:[524.2,553.5,513.0]},
+Cu:{n:'구리',salt:'CuCl₂',name:'청록색',c:[40,222,172],co:[40,110,220],coName:'푸른색',lines:[510.5,521.8,538.0]},
+Rb:{n:'루비듐',salt:'RbCl',name:'적자색',c:[212,70,150],co:[190,60,160],coName:'붉은 보라색',lines:[780.0,794.8,420.2]},
+Cs:{n:'세슘',salt:'CsCl',name:'청자색',c:[124,112,255],co:[110,100,255],coName:'청자색',lines:[455.5,459.3]},
+B:{n:'붕소',salt:'H₃BO₃',name:'밝은 녹색',c:[96,255,100],co:[40,120,130],coName:'어두운 청록색',lines:[548.0,519.0]},
+NaK:{n:'나트륨 + 칼륨 혼합',salt:'NaCl + KCl',name:'노란색 (칼륨의 보라색이 가려짐)',c:[255,188,44],co:[200,70,170],coName:'붉은 보라색 (칼륨 확인)',lines:[589.0,589.6,766.5,769.9,404.4]}
+};
+/* ===================== UTIL ===================== */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const lerp=(a,b,k)=>a+(b-a)*k, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const ease=k=>k<0?0:k>1?1:k*k*(3-2*k);
+const rgba=(c,a)=>`rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a===undefined?(c[3]===undefined?1:c[3]):a})`;
+const lerpC=(a,b,k)=>[lerp(a[0],b[0],k),lerp(a[1],b[1],k),lerp(a[2],b[2],k),lerp(a[3]===undefined?1:a[3],b[3]===undefined?1:b[3],k)];
+const mul=(c,m)=>[clamp(c[0]*m,0,255),clamp(c[1]*m,0,255),clamp(c[2]*m,0,255)];
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const R=Math.random, cnt=n=>Math.floor(n)+(R()<n%1?1:0);
+
+/* ===================== AUDIO ===================== */
+const AU={ctx:null,muted:false,loops:{},
+ init(){ if(this.ctx)return; try{
+   const C=window.AudioContext||window.webkitAudioContext; if(!C)return; const a=this.ctx=new C();
+   this.master=a.createGain(); this.master.gain.value=this.muted?0:.55; this.master.connect(a.destination);
+   const n=a.sampleRate*2, buf=a.createBuffer(1,n,a.sampleRate), d=buf.getChannelData(0); for(let i=0;i<n;i++)d[i]=R()*2-1; this.noise=buf;
+   const mk=(type,f,q)=>{const s=a.createBufferSource();s.buffer=buf;s.loop=true;const fl=a.createBiquadFilter();fl.type=type;fl.frequency.value=f;fl.Q.value=q;const g=a.createGain();g.gain.value=0;s.connect(fl);fl.connect(g);g.connect(this.master);s.start();return g};
+   this.loops.burner=mk('lowpass',520,.4); this.loops.fizz=mk('highpass',4200,.6); this.loops.fire=mk('bandpass',260,.5); this.loops.stir=mk('bandpass',140,3);
+ }catch(e){this.ctx=null} },
+ resume(){ this.init(); if(this.ctx&&this.ctx.state==='suspended')this.ctx.resume().catch(()=>{}); },
+ setMute(m){ this.muted=m; if(this.ctx)this.master.gain.setTargetAtTime(m?0:.55,this.ctx.currentTime,.03); },
+ loop(n,v){ const g=this.loops[n]; if(g)g.gain.setTargetAtTime(v,this.ctx.currentTime,.12); },
+ tone(f,d,type,vol,f2,delay){ if(!this.ctx)return; const a=this.ctx,t=a.currentTime+(delay||0),o=a.createOscillator(),g=a.createGain(); o.type=type||'sine'; o.frequency.setValueAtTime(f,t); if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);
+   g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol||.1,t+.008); g.gain.exponentialRampToValueAtTime(.0001,t+d); o.connect(g); g.connect(this.master); o.start(t); o.stop(t+d+.05); },
+ burst(d,type,f,q,vol,f2,delay){ if(!this.ctx)return; const a=this.ctx,t=a.currentTime+(delay||0),s=a.createBufferSource(); s.buffer=this.noise; s.loop=true; const fl=a.createBiquadFilter(); fl.type=type; fl.frequency.setValueAtTime(f,t); if(f2)fl.frequency.exponentialRampToValueAtTime(f2,t+d); fl.Q.value=q;
+   const g=a.createGain(); g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+Math.min(.06,d*.2)); g.gain.exponentialRampToValueAtTime(.0001,t+d); s.connect(fl); fl.connect(g); g.connect(this.master); s.start(t,R()); s.stop(t+d+.05); },
+ pour(){ this.burst(1.0,'bandpass',700,1.2,.16,1700); for(let i=0;i<5;i++)this.tone(300+R()*500,.07,'sine',.035,900+R()*500,.12+i*.15+R()*.05); },
+ clink(){ [2140,3410,5230,7150].forEach((f,i)=>this.tone(f*(1+R()*.01),.5-i*.08,'sine',.05/(i+1))); },
+ drop(){ this.tone(180,.08,'triangle',.08,90); this.burst(.12,'highpass',2500,.5,.05); },
+ pop(){ this.tone(700+R()*900,.05,'sine',.02,300); },
+ hiss(d){ this.burst(d||.8,'highpass',3500,.4,.08,6000); },
+ boom(v){ this.burst(1.4,'lowpass',900,.3,.7*v,60); this.tone(90,.9,'sine',.5*v,28); this.burst(.15,'highpass',1500,.3,.25*v); },
+ chime(){ this.tone(880,.5,'sine',.06); this.tone(1318.5,.7,'sine',.05,null,.12); },
+ warn(){ this.tone(233,.22,'triangle',.09); this.tone(196,.3,'triangle',.09,null,.2); },
+ tick(){ this.tone(1500,.03,'sine',.025); },
+ spark(){ this.burst(.05,'highpass',5000,.5,.04); }
+};
+
+/* ===================== SCENE ===================== */
+const W=960,H=560,TY=392,SY=474,CX=420;
+const cv=$('#cv'), ctx=cv.getContext('2d');
+let SC=1, bgCv=null;
+const VES={
+ beaker:{h:190,p:[[0,76],[.025,71],[.93,71],[.975,66],[1,56]],grad:[50,250,50,300]},
+ flask:{h:215,p:[[0,27],[.03,23],[.3,23],[.88,88],[.95,88],[.985,82],[1,72]],grad:[50,200,50,330]},
+ tube:{h:230,p:[[0,26],[.025,22],[.86,22],[.92,19],[.96,14],[.985,8],[1,0]]},
+ jar:{h:240,p:[[0,68],[.02,62],[.05,66],[.95,66],[.985,62],[1,54]]},
+ crucible:{h:78,p:[[0,54],[.85,34],[1,30]],mat:'ceramic'},
+ reactor:{h:210,p:[[0,56],[.08,72],[.92,72],[1,60]],mat:'steel'},
+ electro:{h:190,p:[[0,96],[.025,91],[.93,91],[.975,86],[1,76]]}
+};
+function hw(v,t){const p=v.p;t=clamp(t,0,1);for(let i=1;i<p.length;i++)if(t<=p[i][0]){const a=p[i-1],b=p[i];return lerp(a[1],b[1],(t-a[0])/(b[0]-a[0]||1))}return p[p.length-1][1]}
+function vpath(v,cx,by,ins){ins=ins||0;const top=by-v.h,p=v.p;ctx.beginPath();
+ for(let i=0;i<p.length;i++){const x=cx-Math.max(p[i][1]-ins,0),y=top+p[i][0]*v.h-(i===p.length-1?ins:0);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+ for(let i=p.length-1;i>=0;i--)ctx.lineTo(cx+Math.max(p[i][1]-ins,0),top+p[i][0]*v.h-(i===p.length-1?ins:0));ctx.closePath()}
+
+const S={mode:'rx',items:[],temp:25,cat:'',ind:'',tg:{ignite:false,electro:false,press:false,stir:false,collect:false},run:null,dispT:25,time:0,parts:[],flash:0,shake:0,
+ fl:{sample:null,k:0,cobalt:false,ck:0},spec:{el:'H',kind:'emit'},selRx:null,previewV:'beaker',
+ cam:{z:1,x:0,y:0,tz:1,tx:0,ty:0}};
+
+function resize(){const r=cv.getBoundingClientRect();const dpr=Math.min(2,window.devicePixelRatio||1);const w=Math.max(320,Math.round(r.width*dpr));
+ if(cv.width!==w){cv.width=w;cv.height=Math.round(w*H/W);bgCv=null}SC=cv.width/W}
+addEventListener('resize',resize);
+
+function buildBG(){const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const g=c.getContext('2d');g.scale(SC,SC);const r=rng(7);
+ // 1. 배경 벽면 (어두운 세라믹 실험실 타일 + 깊이감 있는 조명 그라데이션)
+ let gr=g.createLinearGradient(0,0,0,TY);gr.addColorStop(0,'#262b30');gr.addColorStop(.65,'#191d21');gr.addColorStop(1,'#121518');g.fillStyle=gr;g.fillRect(0,0,W,TY);
+ g.strokeStyle='rgba(255,255,255,.022)';g.lineWidth=1;
+ for(let y=48;y<TY;y+=48){g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+ for(let x=64;x<W;x+=96){g.beginPath();g.moveTo(x,0);g.lineTo(x,TY);g.stroke()}
+ // 2. 뒤쪽 선반 (피사계 심도 블러 + 유리병 하이라이트)
+ g.save();try{g.filter='blur(6.5px)'}catch(e){}
+ g.fillStyle='#3a3f45';g.fillRect(0,234,W,10);g.fillStyle='rgba(255,255,255,.12)';g.fillRect(0,234,W,1.5);
+ g.fillStyle='rgba(0,0,0,.38)';g.fillRect(0,244,W,18);
+ const cols=['rgba(138,88,38,.58)','rgba(165,180,192,.32)','rgba(54,96,74,.52)','rgba(175,182,188,.26)','rgba(105,74,44,.56)','rgba(64,102,138,.44)'];
+ for(let x=26;x<W;x+=32+r()*46){const bw=22+r()*22,bh=52+r()*72;g.fillStyle=cols[(r()*cols.length)|0];
+  g.beginPath();g.roundRect(x,234-bh,bw,bh,6);g.fill();
+  g.fillRect(x+bw*.3,234-bh-13,bw*.4,15);
+  g.fillStyle='rgba(30,32,35,.8)';g.fillRect(x+bw*.26,234-bh-17,bw*.48,5);
+  g.fillStyle='rgba(255,255,255,.18)';g.fillRect(x+3,234-bh+6,3,bh-12);
+  g.fillStyle='rgba(236,230,214,.22)';g.fillRect(x+4,234-bh*.58,bw-8,bh*.26)}
+ g.restore();
+ // 3. 상단 스튜디오 키 라이트 & 차가운 림 라이트
+ gr=g.createRadialGradient(140,30,30,180,60,820);gr.addColorStop(0,'rgba(255,242,220,.30)');gr.addColorStop(.45,'rgba(255,238,210,.08)');gr.addColorStop(1,'rgba(255,238,210,0)');g.fillStyle=gr;g.fillRect(0,0,W,H);
+ gr=g.createRadialGradient(W-80,80,20,W-80,80,560);gr.addColorStop(0,'rgba(165,205,245,.12)');gr.addColorStop(1,'rgba(165,205,245,0)');g.fillStyle=gr;g.fillRect(0,0,W,TY);
+ // 4. 내화학성 페놀 수지 실험대 상판 (미세 결, 스크래치, 반사광)
+ gr=g.createLinearGradient(0,TY,0,H);gr.addColorStop(0,'#1e2226');gr.addColorStop(.18,'#2c3238');gr.addColorStop(.65,'#23272c');gr.addColorStop(1,'#141619');g.fillStyle=gr;g.fillRect(0,TY,W,H-TY);
+ for(let i=0;i<3400;i++){g.fillStyle=r()<.5?'rgba(255,255,255,.038)':'rgba(0,0,0,.08)';const y=TY+r()*(H-TY);g.fillRect(r()*W,y,1+r()*1.8*(y-TY)/110,1)}
+ // 사용감 있는 미세 긁힘 자국
+ g.strokeStyle='rgba(255,255,255,.028)';g.lineWidth=.8;
+ for(let i=0;i<28;i++){const sx=r()*W,sy=TY+16+r()*(H-TY-44);g.beginPath();g.moveTo(sx,sy);g.lineTo(sx+(r()-.5)*60,sy+(r()-.5)*12);g.stroke()}
+ // 상판 하이라이트 & 뒤쪽 턱 그림자
+ gr=g.createRadialGradient(CX-40,SY-10,20,CX,SY,420);gr.addColorStop(0,'rgba(255,246,230,.14)');gr.addColorStop(.6,'rgba(210,225,240,.04)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,TY,W,H-TY);
+ gr=g.createLinearGradient(0,TY,0,TY+28);gr.addColorStop(0,'rgba(0,0,0,.55)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,TY,W,28);
+ g.fillStyle='rgba(255,255,255,.1)';g.fillRect(0,TY,W,1.2);
+ // 전면 베벨 모서리
+ g.fillStyle='#0b0c0e';g.fillRect(0,H-20,W,20);
+ gr=g.createLinearGradient(0,H-22,0,H-18);gr.addColorStop(0,'rgba(255,255,255,.2)');gr.addColorStop(1,'rgba(255,255,255,.02)');g.fillStyle=gr;g.fillRect(0,H-22,W,4);
+ // 비네팅
+ gr=g.createRadialGradient(W*.46,H*.48,H*.34,W*.5,H*.5,W*.72);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.52)');g.fillStyle=gr;g.fillRect(0,0,W,H);
+ bgCv=c}
+
+/* ---------- 기구 그리기 ---------- */
+function shadow(cx,y,rx,a){const g=ctx.createRadialGradient(cx+rx*.25,y,rx*.2,cx+rx*.25,y,rx*1.5);g.addColorStop(0,`rgba(0,0,0,${a})`);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.save();ctx.translate(cx+rx*.25,y);ctx.scale(1,.16);ctx.translate(-(cx+rx*.25),-y);ctx.fillRect(cx-rx*2,y-rx*2,rx*4.5,rx*4);ctx.restore()}
+function metalGrad(x0,x1,dark,light){const g=ctx.createLinearGradient(x0,0,x1,0);g.addColorStop(0,dark);g.addColorStop(.25,light);g.addColorStop(.5,dark);g.addColorStop(.85,'#17191b');g.addColorStop(1,dark);return g}
+function glassBack(v,cx,by){const top=by-v.h;vpath(v,cx,by);
+ const bg=ctx.createLinearGradient(cx-90,0,cx+90,0);
+ bg.addColorStop(0,'rgba(175,208,230,.12)');bg.addColorStop(.3,'rgba(215,235,248,.04)');bg.addColorStop(.7,'rgba(180,210,232,.03)');bg.addColorStop(1,'rgba(165,200,225,.10)');
+ ctx.fillStyle=bg;ctx.fill();
+ // 바닥 굴절 커스틱 반사광
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ const bw=v.p[v.p.length-1][1];
+ const cg=ctx.createRadialGradient(cx+16,by+2,2,cx+14,by+2,bw*1.15);
+ cg.addColorStop(0,'rgba(235,248,255,.16)');cg.addColorStop(.55,'rgba(195,225,245,.06)');cg.addColorStop(1,'rgba(255,255,255,0)');
+ ctx.fillStyle=cg;ctx.beginPath();ctx.ellipse(cx+14,by+2,bw*1.2,7,0,0,7);ctx.fill();
+ ctx.restore();
+ ctx.beginPath();ctx.ellipse(cx,top+1,v.p[0][1]-1,Math.max(3,v.p[0][1]*.11),0,Math.PI,2*Math.PI);ctx.strokeStyle='rgba(255,255,255,.28)';ctx.lineWidth=1.5;ctx.stroke()}
+function glassFront(v,cx,by){const top=by-v.h;
+ ctx.save();vpath(v,cx,by);ctx.clip();
+ const strip=(f0,f1,t0,t1,a)=>{ctx.beginPath();for(let t=t0;t<=t1+.001;t+=.035)ctx.lineTo(cx+hw(v,t)*f0,top+t*v.h);for(let t=t1;t>=t0-.001;t-=.035)ctx.lineTo(cx+hw(v,t)*f1,top+t*v.h);ctx.closePath();
+  const g=ctx.createLinearGradient(0,top+t0*v.h,0,top+t1*v.h);g.addColorStop(0,`rgba(255,255,255,0)`);g.addColorStop(.12,`rgba(255,255,255,${a})`);g.addColorStop(.55,`rgba(245,252,255,${a*.62})`);g.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fill()};
+ // 주 스튜디오 반사광 + 보조 리플렉션 + 우측 림 라이트
+ strip(-.90,-.74,.04,.94,.36);strip(-.67,-.63,.08,.85,.18);strip(.85,.94,.06,.92,.22);
+ // 바닥 두꺼운 유리 굴절층
+ let g=ctx.createLinearGradient(0,by-16,0,by);g.addColorStop(0,'rgba(255,255,255,0)');g.addColorStop(.55,'rgba(195,222,238,.12)');g.addColorStop(1,'rgba(235,248,255,.34)');ctx.fillStyle=g;ctx.fillRect(cx-110,by-16,220,16);
+ ctx.restore();
+ // 외벽 및 내벽 이중 굴절 테두리
+ g=ctx.createLinearGradient(cx-v.p[1][1]-30,0,cx+v.p[1][1]+30,0);g.addColorStop(0,'rgba(255,255,255,.82)');g.addColorStop(.28,'rgba(225,240,250,.32)');g.addColorStop(.62,'rgba(200,222,238,.18)');g.addColorStop(1,'rgba(240,248,255,.52)');
+ vpath(v,cx,by);ctx.strokeStyle=g;ctx.lineWidth=2.2;ctx.lineJoin='round';ctx.stroke();
+ vpath(v,cx,by,2.8);ctx.strokeStyle='rgba(12,18,24,.34)';ctx.lineWidth=1.1;ctx.stroke();
+ vpath(v,cx,by,3.8);ctx.strokeStyle='rgba(255,255,255,.16)';ctx.lineWidth=.8;ctx.stroke();
+ // 입구 림 하이라이트
+ ctx.beginPath();ctx.ellipse(cx,top+1,v.p[0][1],Math.max(3,v.p[0][1]*.11),0,0,Math.PI);ctx.strokeStyle='rgba(255,255,255,.76)';ctx.lineWidth=2.2;ctx.stroke();
+ ctx.beginPath();ctx.ellipse(cx,top+2.2,Math.max(2,v.p[0][1]-2.5),Math.max(2.2,(v.p[0][1]-2.5)*.1),0,0,Math.PI);ctx.strokeStyle='rgba(160,195,220,.32)';ctx.lineWidth=1;ctx.stroke();
+ if(v.grad){const [a,b,st,full]=v.grad;ctx.font='9px system-ui,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
+  for(let ml=a;ml<=b;ml+=st/2){const L=ml/full,y=by-4-L*(v.h-10),t=(y-top)/v.h,x=cx+hw(v,t)*.18,major=(ml-a)%st===0;ctx.fillStyle=major?'rgba(255,255,255,.62)':'rgba(255,255,255,.38)';ctx.fillRect(x,y,major?hw(v,t)*.3:hw(v,t)*.17,1);if(major)ctx.fillText(ml,x+hw(v,t)*.33,y)}
+  ctx.fillStyle='rgba(255,255,255,.42)';ctx.fillText('mL',cx+hw(v,.2)*.18,top+v.h*.2+2)}}
+function liquid(v,cx,by,L,c){if(L<=.005)return null;const top=by-v.h,ys=by-4-L*(v.h-10),hs=hw(v,(ys-top)/v.h)-3,a=Math.max(c[3],.12);
+ ctx.save();vpath(v,cx,by,3);ctx.clip();
+ const m=110;let g=ctx.createLinearGradient(cx-m,0,cx+m,0);
+ g.addColorStop(.04,rgba(mul(c,.42),a*1.32));g.addColorStop(.26,rgba(mul(c,1.14),a*1.04));g.addColorStop(.52,rgba(c,a));g.addColorStop(.82,rgba(mul(c,.78),a*1.1));g.addColorStop(.96,rgba(mul(c,.45),a*1.3));
+ ctx.fillStyle=g;ctx.fillRect(cx-m,ys,m*2,by-ys);
+ // 깊이감 & 내부 산란광
+ g=ctx.createLinearGradient(0,ys,0,by);g.addColorStop(0,'rgba(255,255,255,.06)');g.addColorStop(.35,'rgba(0,0,0,0)');g.addColorStop(1,`rgba(0,0,0,${.14+a*.26})`);ctx.fillStyle=g;ctx.fillRect(cx-m,ys,m*2,by-ys);
+ // 대류 및 확산 소용돌이 (반응 중 또는 가열/교반 시)
+ const r=S.run,swirl=(r&&r.phase==='react'?Math.sin(r.p*Math.PI)*.9:0)+(S.temp>60?.4:0)+(S.tg.stir?.6:0);
+ if(swirl>.05){
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  const t=S.time;
+  for(let i=0;i<5;i++){
+   const sx=cx+Math.sin(t*(1.4+i*.35)+i*1.9)*hs*.58;
+   const sy=lerp(ys+12,by-14,(i+.5)/5)+Math.cos(t*1.8+i)*8;
+   drawSoft(sx,sy,24+i*5,mul(c,1.45),Math.min(.22,(.05+a*.12)*swirl));
+  }
+  ctx.restore();
+ }
+ ctx.restore();
+ return {ys,hs,a}}
+function surface(cx,s,c,stir){const {ys,hs,a}=s,ry=Math.max(2.5,hs*.1),lc=[lerp(c[0],255,.45),lerp(c[1],255,.45),lerp(c[2],255,.45)];
+ const r=S.run,rip=(r&&r.phase==='react'&&(r.fx.bub||r.fx.flame))?Math.sin(S.time*18)*.45:0;
+ ctx.beginPath();ctx.ellipse(cx,ys+rip,hs,ry,0,0,7);ctx.fillStyle=rgba(lc,Math.min(.92,a*.75+.16));ctx.fill();
+ // 유리벽 모세관 메니스커스
+ ctx.fillStyle=rgba(c,Math.min(1,a+.14));
+ ctx.beginPath();ctx.moveTo(cx-hs,ys-6);ctx.quadraticCurveTo(cx-hs+1.5,ys,cx-hs+14,ys+.6);ctx.lineTo(cx-hs,ys+1.2);ctx.fill();
+ ctx.beginPath();ctx.moveTo(cx+hs,ys-6);ctx.quadraticCurveTo(cx+hs-1.5,ys,cx+hs-14,ys+.6);ctx.lineTo(cx+hs,ys+1.2);ctx.fill();
+ // 수면 하이라이트 링
+ ctx.beginPath();ctx.ellipse(cx,ys+rip,hs,ry,0,Math.PI*1.04,Math.PI*1.65);ctx.strokeStyle='rgba(255,255,255,.62)';ctx.lineWidth=1.3;ctx.stroke();
+ ctx.beginPath();ctx.ellipse(cx,ys+rip,hs,ry,0,0,Math.PI);ctx.strokeStyle='rgba(255,255,255,.26)';ctx.lineWidth=1;ctx.stroke();
+ if(stir){
+  const t=S.time;
+  ctx.beginPath();ctx.ellipse(cx,ys+1.5,hs*.42,ry*.58,0,0,7);ctx.fillStyle='rgba(0,0,0,.22)';ctx.fill();
+  ctx.beginPath();ctx.ellipse(cx,ys+1,hs*(.24+.04*Math.sin(t*12)),ry*.34,0,0,7);ctx.strokeStyle='rgba(255,255,255,.42)';ctx.lineWidth=1;ctx.stroke();
+ }}
+function burner(x,y,fh,t){ // 분젠 버너
+ ctx.fillStyle='#0c0d0e';ctx.beginPath();ctx.ellipse(x,y,36,7,0,0,7);ctx.fill();
+ ctx.fillStyle=metalGrad(x-34,x+34,'#2c3034','#666c72');ctx.beginPath();ctx.moveTo(x-34,y-3);ctx.lineTo(x-12,y-16);ctx.lineTo(x+12,y-16);ctx.lineTo(x+34,y-3);ctx.ellipse(x,y-3,34,6,0,0,Math.PI);ctx.fill();
+ ctx.fillStyle=metalGrad(x-9,x+9,'#5b6066','#c2c7cc');ctx.fillRect(x-8,y-66,16,52);
+ ctx.fillStyle=metalGrad(x-11,x+11,'#3b3f44','#8d9399');ctx.fillRect(x-10,y-30,20,12);ctx.fillStyle='#0a0a0a';ctx.beginPath();ctx.ellipse(x-1,y-24,3,4,0,0,7);ctx.fill();
+ ctx.strokeStyle='#5a3a22';ctx.lineWidth=6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-12,y-10);ctx.bezierCurveTo(x-70,y-8,x-90,y+26,x-170,y+16);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.12)';ctx.lineWidth=1.5;ctx.stroke();
+ if(fh>0)bflame(x,y-66,fh,t)}
+function fshape(x,y,w,h,ph){const sw=Math.sin(ph)*w*.22;ctx.beginPath();ctx.moveTo(x-w*.75,y);ctx.bezierCurveTo(x-w*1.35,y-h*.42,x-w*.3+sw,y-h*.78,x+sw,y-h);ctx.bezierCurveTo(x+w*.3+sw,y-h*.78,x+w*1.35,y-h*.42,x+w*.75,y);ctx.closePath()}
+function bflame(x,y,h,t,tint,ta){const fl=1+Math.sin(t*23)*.035+Math.sin(t*37)*.025,w=10+h*.12;ctx.save();ctx.globalCompositeOperation='lighter';
+ let g=ctx.createRadialGradient(x,y-h*.4,2,x,y-h*.4,h*1.1);g.addColorStop(0,'rgba(60,100,255,.16)');g.addColorStop(1,'rgba(60,100,255,0)');ctx.fillStyle=g;ctx.fillRect(x-h*1.2,y-h*1.6,h*2.4,h*2.2);
+ fshape(x,y,w,h*fl,t*9);g=ctx.createLinearGradient(0,y,0,y-h);g.addColorStop(0,'rgba(70,130,255,.5)');g.addColorStop(.5,'rgba(80,100,250,.32)');g.addColorStop(1,'rgba(110,90,240,0)');ctx.fillStyle=g;ctx.fill();
+ if(tint){fshape(x,y-h*.2,w*1.15,h*1.05*fl,t*7+1);g=ctx.createLinearGradient(0,y-h*.2,0,y-h*1.25);g.addColorStop(0,rgba(tint,0));g.addColorStop(.3,rgba(tint,.75*ta));g.addColorStop(1,rgba(tint,0));ctx.fillStyle=g;ctx.fill()}
+ fshape(x,y,w*.5,h*.46*fl,t*13);g=ctx.createLinearGradient(0,y,0,y-h*.46);g.addColorStop(0,'rgba(120,215,255,.75)');g.addColorStop(1,'rgba(90,170,255,.2)');ctx.fillStyle=g;ctx.fill();
+ ctx.restore()}
+function tripod(cx,by,ceramic){const y=by+2;ctx.strokeStyle=metalGrad(cx-90,cx+90,'#3a3e42','#8a9096');ctx.lineWidth=5;ctx.lineCap='round';
+ ctx.beginPath();ctx.moveTo(cx-80,y);ctx.lineTo(cx-104,SY+2);ctx.moveTo(cx+80,y);ctx.lineTo(cx+104,SY+2);ctx.moveTo(cx+8,y);ctx.lineTo(cx+14,SY-10);ctx.stroke();
+ ctx.fillStyle=metalGrad(cx-96,cx+96,'#45494e','#9aa0a6');ctx.beginPath();ctx.ellipse(cx,y,96,7,0,0,7);ctx.fill();
+ ctx.fillStyle='#17191b';ctx.beginPath();ctx.ellipse(cx,y-1,86,5,0,0,7);ctx.fill();
+ ctx.strokeStyle='rgba(150,155,160,.5)';ctx.lineWidth=.6;ctx.beginPath();for(let i=-80;i<=80;i+=7){ctx.moveTo(cx+i,y-1-Math.sqrt(1-i*i/7400)*5);ctx.lineTo(cx+i,y-1+Math.sqrt(1-i*i/7400)*5)}ctx.stroke();
+ ctx.fillStyle=ceramic?'rgba(225,222,214,.9)':'rgba(215,212,205,.55)';ctx.beginPath();ctx.ellipse(cx,y-1,ceramic?46:52,3.6,0,0,7);ctx.fill()}
+function stand(x,armX,armY,len){ctx.fillStyle='#0e0f10';ctx.beginPath();ctx.ellipse(x,SY+12,74,11,0,0,7);ctx.fill();
+ ctx.fillStyle=metalGrad(x-70,x+70,'#23262a','#4a4f55');ctx.beginPath();ctx.roundRect(x-70,SY-2,140,12,3);ctx.fill();
+ ctx.fillStyle=metalGrad(x-4,x+4,'#62676d','#d3d7db');ctx.fillRect(x-3.5,46,7,SY-46);
+ if(armX!==undefined){ctx.fillStyle='#2d3034';ctx.fillRect(x-9,armY-9,18,18);ctx.fillStyle=metalGrad(0,0,'#777','#aaa');const g=ctx.createLinearGradient(0,armY-3,0,armY+3);g.addColorStop(0,'#c9cdd1');g.addColorStop(1,'#4d5257');ctx.fillStyle=g;
+  ctx.fillRect(Math.min(x,armX),armY-3,Math.abs(armX-x),6);ctx.fillStyle='#8a6a48';ctx.fillRect(armX-len/2,armY-6,len,12);ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(armX-len/2,armY+2,len,4)}}
+function thermometer(x,y0,y1,T){const f=clamp(Math.sqrt((T+20)/1220),0,1),bh=y1-y0-18;
+ ctx.fillStyle='rgba(205,225,238,.16)';ctx.beginPath();ctx.roundRect(x-5,y0,10,y1-y0-6,5);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1;ctx.stroke();
+ ctx.fillStyle='rgba(245,245,238,.18)';ctx.fillRect(x-3,y0+6,6,bh);
+ ctx.fillStyle='#c5352c';ctx.fillRect(x-1.2,y1-12-f*bh,2.4,f*bh+6);
+ const g=ctx.createRadialGradient(x-2,y1-8,1,x,y1-6,8);g.addColorStop(0,'#ff8a7a');g.addColorStop(1,'#9f1f18');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y1-6,7,0,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.4)';ctx.stroke();
+ ctx.font='8.5px system-ui';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle='rgba(255,255,255,.55)';
+ [0,100,300,600,900,1200].forEach(v=>{const y=y1-12-Math.sqrt((v+20)/1220)*bh;ctx.fillRect(x+5,y,5,1);ctx.fillText(v,x+12,y)});
+ ctx.fillStyle='rgba(255,255,255,.35)';ctx.fillRect(x-3.6,y0+8,1.2,y1-y0-30)}
+function bottle(px,py,ang,c,label,solid){ctx.save();ctx.translate(px,py);ctx.rotate(ang);
+ ctx.fillStyle=solid?'rgba(232,230,224,.92)':'rgba(120,80,35,.5)';ctx.beginPath();ctx.roundRect(-24,-40,48,74,7);ctx.fill();
+ if(!solid){ctx.fillStyle=rgba(c,Math.max(.25,c[3]||.3));ctx.beginPath();ctx.roundRect(-21,-8,42,39,5);ctx.fill()}
+ ctx.fillStyle=solid?'rgba(215,212,205,.95)':'rgba(120,80,35,.55)';ctx.fillRect(-9,-58,18,20);ctx.fillStyle='rgba(255,255,255,.3)';ctx.fillRect(-19,-36,5,64);ctx.fillRect(-10,-60,20,3);
+ ctx.fillStyle='#ece8dc';ctx.fillRect(-20,-22,40,26);ctx.strokeStyle='#8c1d18';ctx.lineWidth=1;ctx.strokeRect(-18,-20,36,22);
+ ctx.fillStyle='#1b1b1b';ctx.font='bold 9px "Times New Roman",serif';ctx.textAlign='center';ctx.textBaseline='middle';let t=label;if(t.length>9)t=t.slice(0,8)+'…';ctx.fillText(t,0,-9,34);
+ ctx.restore()}
+
+/* ---------- 입자 ---------- */
+function P(o){if(S.parts.length<1300)S.parts.push(o)}
+function drawSoft(x,y,r,c,a){const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,rgba(c,a));g.addColorStop(.5,rgba(c,a*.45));g.addColorStop(1,rgba(c,0));ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2)}
+function fireAt(x,y,c,s,dt,tip){const n=70*s*dt;for(let i=cnt(n);i>0;i--){P({k:'fire',x:x+(R()-.5)*16*s,y:y+R()*4,vx:(R()-.5)*22*s,vy:-(60+R()*120)*s,r:(9+R()*12)*s,life:1,d:1.5+R()*1.4,c:tip&&R()<.3?tip:c})}}
+function sparksAt(x,y,c,n,dt,pw){const m=n*55*dt;for(let i=cnt(m);i>0;i--){const a=-Math.PI/2+(R()-.5)*2.4,sp=(120+R()*300)*(pw||1);P({k:'spark',x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,d:.9+R()*1.2,c})}}
+function fumeAt(x,y,w,c,a,n,dt){const m=n*16*dt;for(let i=cnt(m);i>0;i--){P({k:'fume',x:x+(R()-.5)*w,y,vx:(R()-.5)*14,vy:-(18+R()*30),r:10+R()*12,life:1,d:.22+R()*.18,c,a})}}
+
+/* ---------- 실행 상태 ---------- */
+const SEG=1.35;
+function beginRun(cfg){ // cfg:{rx,fx,items,inert}
+ S.parts=[];S.flash=0;S.shake=0;
+ const r=rng(cfg.rx?cfg.rx.id.charCodeAt(1)*31+cfg.rx.id.length:99);
+ S.run={rx:cfg.rx||null,fx:cfg.fx,items:cfg.items.slice(),inert:!!cfg.inert,t:0,phase:'intro',p:0,st:0,paused:false,seg:-1,fired:false,doneCalled:false,
+  introDur:SEG*cfg.items.length+(cfg.items.length===1?.6:.15),seed:r,
+  tree:Array.from({length:150},()=>({u:r(),a:(r()-.5)*2.6-Math.PI/2+(r()<.5?-1:1)*.9,l:8+r()*22,b:r()})),
+  lumps:Array.from({length:46},()=>({x:(r()-.5)*26,r:26+r()*16,s:r()})),
+  gran:Array.from({length:8},(_,i)=>({x:(i-3.5)*13+(r()-.5)*8,r:6+r()*5,s:r()*7})),
+  dew:Array.from({length:70},()=>({x:r()*2-1,t:.1+r()*.75,r:1+r()*2.2}))};
+ S.previewV=cfg.fx.v}
+function stageK(i){const r=S.run;return clamp((r.t-i*SEG)/SEG,0,1)}
+function elItemId(sym){return 'el_'+sym}
+function isElItem(id){return typeof id==='string'&&id.startsWith('el_')}
+function elOfItem(id){return ELS.find(e=>e.sym===id.slice(3))}
+function getRG(id){
+ if(RG[id])return RG[id];
+ if(isElItem(id)){
+  const e=elOfItem(id),st=estate(e.z),k=st==='기체'?'g':st==='액체'?'l':'s';
+  const catCols={alkali:[205,208,214],alkaline:[212,215,220],transition:[172,178,186],post:[185,190,196],metalloid:[135,142,148],nonmetal:[90,160,115],halogen:[185,205,110],noble:[190,215,245,.45],lanth:[178,182,190],act:[165,172,180]};
+  return [e.sym,e.ko.replace(/\(.*\)/,''),k,catCols[e.cat]||[185,190,196],RARE.includes(e.sym)?e.sym:null];
+ }
+ return ['?','알 수 없음','s',[180,180,180]];
+}
+function kindOf(id){return getRG(id)[2]}
+function vesselNow(){const type=S.run?S.run.fx.v:S.previewV,v=VES[type];let by=SY,heated=S.temp>=80&&['beaker','flask','tube','crucible'].includes(type);
+ if(heated)by=SY-118;else if(type==='tube')by=SY-56;return {type,v,by,top:by-v.h,cx:CX,heated}}
+
+function update(dt){S.time+=dt;
+ S.cam.z+=(S.cam.tz-S.cam.z)*Math.min(1,dt*10);
+ S.cam.x+=(S.cam.tx-S.cam.x)*Math.min(1,dt*10);
+ S.cam.y+=(S.cam.ty-S.cam.y)*Math.min(1,dt*10);
+ const r=S.run;
+ if(S.mode==='flame'){const f=S.fl;f.k=clamp(f.k+(f.sample?dt*1.6:-dt*2.2),0,1);f.ck=clamp(f.ck+(f.cobalt?dt*3:-dt*3),0,1);
+  if(AU.ctx){AU.loop('burner',.085);AU.loop('fizz',0);AU.loop('fire',f.sample&&f.k>.9?.03:0);AU.loop('stir',0)}
+  S.dispT=lerp(S.dispT,25,dt);updParts(dt,null);return}
+ if(S.mode==='spec'){
+  if(AU.ctx){AU.loop('burner',0);AU.loop('fizz',0);AU.loop('fire',0);AU.loop('stir',S.spec.kind!=='sun'?.018:0)}
+  S.dispT=lerp(S.dispT,25,dt);updParts(dt,null);return}
+ const V=vesselNow();let tgtT=S.temp,fizz=0,fire=0;
+ if(r&&!r.paused){const fx=r.fx;r.t+=dt;
+  if(r.phase==='intro'){const seg=Math.min(r.items.length-1,Math.floor(r.t/SEG));
+   if(seg!==r.seg){r.seg=seg;const k=kindOf(r.items[seg]);k==='s'?AU.drop():k==='g'?AU.hiss(.9):AU.pour();setCaption()}
+   if(r.t>=r.introDur){r.phase='react';r.st=0;setCaption()}}
+  else if(r.phase==='react'){const rate=(1/(fx.dur||6))*(S.tg.stir&&fx.liq?1.35:1);r.p=Math.min(1,r.p+dt*rate);
+   if(!r.fired){r.fired=true;if(fx.flash)S.flash=fx.flash;if(fx.boom){S.shake=fx.boom;AU.boom(fx.boom)}else if(fx.flash>.4)AU.hiss(.6);if(fx.snd==='hiss')AU.hiss(1.6);if(fx.flame||fx.spark)AU.burst(.5,'bandpass',400,.6,.2)}
+   if(r.p>=1){r.phase='settle';r.st=0;setCaption()}}
+  else if(r.phase==='settle'){r.st+=dt;if(!r.doneCalled&&r.st>.5){r.doneCalled=true;onRunDone(r)}if(r.st>2.6)r.phase='done'}
+  // 방출
+  const p=r.p,I=r.phase==='react'?Math.min(1,p*6+.15)*Math.pow(1-p,.55):0,site=solidSite(V,r);
+  r.I=I;
+  if(I>0){
+   const liqOn=!!fx.liq,ys=V.by-4-levelNow(r)*(V.v.h-10);
+   if(fx.bub&&liqOn){const n=fx.bub*I*46*dt;for(let i=cnt(n);i>0;i--){const s=fx.sol&&site&&R()<.75,t=(V.by-10-V.top)/V.v.h,h=hw(V.v,t)-8;
+     P({k:'bub',x:s?site.x+(R()-.5)*site.w:V.cx+(R()*2-1)*h,y:s?site.y-R()*site.h:V.by-8-R()*10,r:1.2+R()*3.2,vy:-(40+R()*70),ph:R()*7,c:fx.gfill&&fx.fume?fx.fume.c:null})}fizz=Math.min(.16,fx.bub*I*.09)}
+   if(fx.ppt&&liqOn){const n=fx.ppt.n*I*90*dt,k=fx.ppt.k;for(let i=cnt(n);i>0;i--){const yy=ys+6+R()*(V.by-ys-20),h=hw(V.v,(yy-V.top)/V.v.h)-8;
+     P({k:'ppt',x:V.cx+(R()*2-1)*h*(.25+.75*Math.min(1,p*3)),y:yy,r:k==='gel'?4+R()*7:k==='flake'?1.4+R()*2.4:1+R()*1.8,vy:k==='gel'?6+R()*9:k==='flake'?14+R()*26:k==='colloid'?1+R()*3:10+R()*18,c:fx.ppt.c,t:k,ph:R()*7,life:1})}}
+   if(fx.fume){const mw=V.v.p[0][1]*1.3;fumeAt(fx.col||V.type==='crucible'?V.cx:V.cx,V.top-2-(fx.col?p*150:0),mw,fx.fume.c,fx.fume.a,fx.fume.n*I,dt)}
+   if(fx.flame&&!(fx.flame.brief&&p>.25)){const f=fx.flame,at=flameSite(V,r,site,ys);fireAt(at.x,at.y,f.c,f.s*(.5+I*.6),dt,f.tip);fire=Math.max(fire,.1*f.s)}
+   if(fx.spark){const at=flameSite(V,r,site,ys);sparksAt(at.x,at.y,fx.spark.c,fx.spark.n*I,dt);if(R()<fx.spark.n*I*dt*14)AU.spark()}
+   if(fx.melt&&R()<dt*10*I)P({k:'spark',x:V.cx+(R()-.5)*30,y:V.by,vx:(R()-.5)*60,vy:20+R()*60,life:1,d:.8,c:[255,190,90],big:1});
+   if(fx.foam&&p>.3&&R()<dt*20)P({k:'foamp',x:V.cx+(R()<.5?-1:1)*(28+R()*20),y:V.top-10-R()*30,vx:(R()-.5)*30,vy:0,r:5+R()*7,life:1});
+   if(fx.elec){const e=fx.elec;[[-38,e.ra,null],[38,e.rb,e.bc]].forEach(([dx,ra,c])=>{const n=ra*26*dt;if(R()<n)P({k:'bub',x:V.cx+dx+(R()-.5)*8,y:V.by-22-R()*70,r:1+R()*2,vy:-(50+R()*40),ph:R()*7,c,tube:1})});fizz=.05}
+   if(fx.dT)tgtT=S.temp+fx.dT*Math.sin(Math.min(1,p*1.4)*Math.PI/2);
+  }else if(r.phase==='settle'||r.phase==='done'){if(fx.dT)tgtT=S.temp+fx.dT*Math.max(.35,1-r.st*.15)}
+  if(r.phase!=='intro'&&fx.ppt&&fx.liq&&r.phase!=='done'&&R()<dt*14*fx.ppt.n){const ys=V.by-4-levelNow(r)*(V.v.h-10),yy=ys+6+R()*(V.by-ys-30);P({k:'ppt',x:V.cx+(R()*2-1)*(hw(V.v,(yy-V.top)/V.v.h)-8),y:yy,r:1+R()*2,vy:10+R()*14,c:fx.ppt.c,t:fx.ppt.k,ph:R()*7,life:1})}
+ }
+ if(r&&r.paused){fizz=0;fire=0}
+ // 끓음(가열된 수용액)
+ if(V.heated&&r&&r.fx.liq&&S.temp>=100&&!r.paused&&R()<dt*30){const h=hw(V.v,.9)-10;P({k:'bub',x:V.cx+(R()*2-1)*h,y:V.by-8,r:2+R()*4,vy:-(60+R()*60),ph:R()*7})}
+ S.dispT+=(tgtT-S.dispT)*Math.min(1,dt*(Math.abs(tgtT-S.dispT)>200?2.2:1.3));
+ S.flash=Math.max(0,S.flash-dt*(S.flash>.5?.9:.55));S.shake=Math.max(0,S.shake-dt*2.2);
+ if(AU.ctx){AU.loop('burner',V.heated?.05+Math.min(.06,S.temp/12000):0);AU.loop('fizz',fizz);AU.loop('fire',fire);AU.loop('stir',S.tg.stir?.035:0)}
+ updParts(dt,V)}
+function levelNow(r){const fx=r.fx;if(!fx.liq)return 0;if(fx.solidMix)return fx.lvl[1]*ease(r.p);const liq=r.items.map(id=>kindOf(id)==='aq'||kindOf(id)==='l');const n=liq.filter(Boolean).length||1,L1=fx.lvl?fx.lvl[1]:(n===1?.46:.58);let acc=0;
+ r.items.forEach((id,i)=>{if(liq[i])acc+=ease(clamp((stageK(i)-.15)/.7,0,1))});return L1*acc/n}
+function solidSite(V,r){const sol=r.fx.sol;if(!sol)return null;const {cx,by,top,v}=V;
+ if(V.type==='crucible')return sol.k==='ribbon'?(r.ribTip?{x:r.ribTip.x,y:r.ribTip.y,w:6,h:4}:{x:cx,y:top-34,w:10,h:6}):{x:cx,y:top-6,w:50,h:8};
+ if(V.type==='jar')return {x:cx,y:by-v.h*.42,w:24,h:6};
+ if(sol.k==='float'){const ys=by-4-levelNow(r)*(v.h-10),m=sol.slow?.35:1,h=hw(v,.5)-16;return {x:cx+Math.sin(S.time*2.3*m)*h*.62+Math.sin(S.time*5.1*m)*h*.2,y:ys-2,w:10,h:2}}
+ if(sol.k==='strip'||sol.k==='wire')return {x:cx+18,y:by-24,w:14,h:70};
+ return {x:cx,y:by-10,w:90,h:6}}
+function flameSite(V,r,site,ys){const at=r.fx.flame&&r.fx.flame.at;if(at==='mouth')return {x:V.cx,y:V.top-4};if(at==='surface')return {x:V.cx,y:ys-4};if(site)return {x:site.x,y:site.y-4};return {x:V.cx,y:V.type==='jar'?V.by-V.v.h*.45:V.top-4}}
+function updParts(dt,V){const ps=S.parts,r=S.run;let ys=-1e9,sedY=1e9;if(V&&r){ys=V.by-4-levelNow(r)*(V.v.h-10);sedY=V.by-6-sedH(r)}
+ for(let i=ps.length-1;i>=0;i--){const q=ps[i];let dead=false;
+  switch(q.k){
+   case 'bub':q.y+=q.vy*dt;q.x+=Math.sin(S.time*9+q.ph)*14*dt;if(q.y<(q.tube?V.top-10:ys)+2){dead=true;if(R()<.06)AU.pop()}break;
+   case 'ppt':q.y+=q.vy*dt*(S.tg.stir&&r&&r.phase==='react'?.3:1);q.x+=Math.sin(S.time*2+q.ph)*(S.tg.stir?26:4)*dt;if(q.y>sedY){dead=true}break;
+   case 'fume':q.life-=dt*q.d;q.x+=q.vx*dt+Math.sin(S.time*1.3+q.y*.02)*8*dt;q.y+=q.vy*dt;q.r+=dt*22;dead=q.life<=0;break;
+   case 'fire':q.life-=dt*q.d;q.x+=q.vx*dt;q.y+=q.vy*dt;q.vx*=.96;dead=q.life<=0;break;
+   case 'spark':q.life-=dt*q.d;q.vy+=520*dt;q.px=q.x;q.py=q.y;q.x+=q.vx*dt;q.y+=q.vy*dt;if(q.y>SY+30){q.y=SY+30;q.vy*=-.3;q.vx*=.5}dead=q.life<=0;break;
+   case 'grain':q.vy+=600*dt;q.y+=q.vy*dt;dead=q.y>q.ty;break;
+   case 'foamp':q.vy+=160*dt;q.y+=q.vy*dt;q.x+=q.vx*dt;if(q.y>SY+6){q.y=SY+6;q.vy=0;q.vx=0;q.life-=dt*.12}dead=q.life<=0;break;
+  }
+  if(dead)ps.splice(i,1)}}
+function sedH(r){if(!r.fx.ppt||r.fx.ppt.k==='colloid')return 0;const s=r.phase==='react'?r.p*.35:r.phase==='intro'?0:Math.min(1,.35+r.st*.25);return r.fx.ppt.n*30*s}
+
+/* ---------- 메인 렌더 ---------- */
+function indColor(ph){const k=S.ind;const seg=(stops)=>{for(let i=1;i<stops.length;i++)if(ph<=stops[i][0])return lerpC(stops[i-1][1],stops[i][1],clamp((ph-stops[i-1][0])/(stops[i][0]-stops[i-1][0]),0,1));return stops[stops.length-1][1]};
+ if(k==='btb')return seg([[5.8,[232,200,40,.55]],[6.8,[70,170,90,.55]],[7.4,[70,170,90,.55]],[8,[40,90,205,.6]]]);
+ if(k==='pp')return seg([[8.2,[214,230,240,.1]],[10,[232,50,150,.6]]]);
+ if(k==='mo')return seg([[3.1,[232,60,48,.55]],[4.4,[242,190,50,.55]]]);
+ if(k==='uni')return seg([[1,[225,40,40,.6]],[4,[238,150,40,.55]],[7,[80,175,80,.55]],[10,[45,90,205,.6]],[13,[110,50,160,.6]]]);return null}
+function phNow(r){if(!r||!r.fx.ph)return null;return lerp(r.fx.ph[0],r.fx.ph[1],ease(r.p))}
+function applyCam(){
+ const z=S.cam.z,cx=W/2+S.cam.x,cy=H/2+S.cam.y;
+ ctx.setTransform(SC*z,0,0,SC*z,SC*(W/2-cx*z),SC*(H/2-cy*z));
+}
+function render(){if(!bgCv)buildBG();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#0c0d0e';ctx.fillRect(0,0,cv.width,cv.height);
+ applyCam();
+ ctx.drawImage(bgCv,0,0,W,H);
+ if(S.shake>0)ctx.translate((R()-.5)*14*S.shake,(R()-.5)*10*S.shake);
+ if(S.mode==='flame'){renderFlame();return}
+ if(S.mode==='spec'){renderSpec();return}
+ const V=vesselNow(),{v,cx,by,top,type}=V,r=S.run,fx=r?r.fx:{},p=r?r.p:0,t=S.time,I=r&&r.I||0;
+ // 온도계 스탠드
+ stand(742,650,150,26);thermometer(650,160,SY-50,S.dispT);
+ if(type==='tube'){stand(214,cx,top+38,60)}
+ shadow(cx,SY+4,v.p[1][1]+30,.55);
+ if(V.heated){tripod(cx,by,type==='crucible');burner(cx,SY+2,26+Math.min(30,S.temp/30),t)}
+ if(type==='electro')psu(r);
+ if(type==='reactor'){reactor(V,r);drawParts(false);drawParts(true);pourFx(V,r);overlay();return}
+ if(type==='crucible'){crucible(V,r);drawParts(false);drawParts(true);pourFx(V,r);overlay();return}
+ // 유리 기구
+ glassBack(v,cx,by);
+ // 기체 채움
+ if(r){let gc=null,ga=0;if(fx.gfill0){const k0=stageK(0);gc=fx.gfill0.c;ga=fx.gfill0.a*k0*(1-p)}
+  if(fx.gfill&&p>0){const a2=fx.gfill.a*ease(p)*(r.phase==='settle'||r.phase==='done'?Math.max(.45,1-r.st*.12):1);if(gc){gc=lerpC(gc,fx.gfill.c,ease(p));ga=Math.max(ga,a2)}else{gc=fx.gfill.c;ga=a2}}
+  if(gc&&ga>.01){ctx.save();vpath(v,cx,by,3);ctx.clip();const g=ctx.createLinearGradient(0,top,0,by);g.addColorStop(0,rgba(gc,ga*.55));g.addColorStop(1,rgba(gc,ga));ctx.fillStyle=g;ctx.fillRect(cx-110,top,220,v.h);
+   for(let i=0;i<7;i++){const xx=cx+Math.sin(t*.5+i*2.1)*v.p[1][1]*.6,yy=top+v.h*(.2+.1*i)+Math.sin(t*.7+i)*14;drawSoft(xx,yy,46,gc,ga*.35)}ctx.restore()}}
+ // 액체
+ let s=null,lc=CL;
+ if(r&&fx.liq){lc=lerpC(fx.liq[0],fx.liq[1],r.phase==='intro'?0:ease(p));const ph=phNow(r);if(ph!==null&&S.ind&&lc[3]<.2){const ic=indColor(ph);if(ic)lc=ic}
+  if(fx.ppt){const sf=r.phase==='intro'?0:(r.phase==='react'?1:Math.max(.25,1-r.st*.28));const turb=fx.ppt.n*(fx.ppt.k==='colloid'?.8:.62)*ease(Math.min(1,p*1.6))*(fx.ppt.k==='colloid'?1:sf);lc=lerpC(lc,[...fx.ppt.c,Math.min(.95,lc[3]+turb*1.35)],Math.min(1,turb*1.5))}
+  s=liquid(v,cx,by,levelNow(r),lc)}
+ ctx.save();vpath(v,cx,by,3);ctx.clip();
+ if(r){
+  if(s&&fx.ppt&&sedH(r)>.5){const sh=sedH(r),c=fx.ppt.c;ctx.beginPath();ctx.moveTo(cx-120,by);for(let x=-120;x<=120;x+=8)ctx.lineTo(cx+x,by-4-sh*(.75+.25*Math.sin(x*.13+3)*Math.cos(x*.05)));ctx.lineTo(cx+120,by);ctx.closePath();
+   const g=ctx.createLinearGradient(0,by-sh-6,0,by);g.addColorStop(0,rgba(mul(c,1.05),.96));g.addColorStop(1,rgba(mul(c,.62),.98));ctx.fillStyle=g;ctx.fill()}
+  solids(V,r,s);
+  for(const q of S.parts){if(q.k==='ppt'){const tw=q.t==='flake'?(.55+.45*Math.sin(t*9+q.ph*5)):1;if(q.t==='gel'){drawSoft(q.x,q.y,q.r*1.6,q.c,.5)}else{ctx.fillStyle=rgba(q.t==='flake'?mul(q.c,.8+tw*.5):q.c,q.t==='colloid'?.35:.9);if(q.t==='flake'){ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.ph+t*2);ctx.fillRect(-q.r,-q.r*.35*tw,q.r*2,q.r*.7*tw);ctx.restore();if(tw>.96){ctx.fillStyle='rgba(255,250,210,.9)';ctx.fillRect(q.x-.8,q.y-.8,1.6,1.6)}}else{ctx.beginPath();ctx.arc(q.x,q.y,q.r,0,7);ctx.fill()}}}
+   else if(q.k==='bub'&&!q.tube){bubble(q)}}
+  if(fx.foam)foam(V,r,s,true);
+  if(S.tg.stir&&s){ctx.save();ctx.translate(cx,by-9);ctx.scale(1,.3);ctx.rotate(t*14);ctx.fillStyle='#e9e9e6';ctx.beginPath();ctx.roundRect(-17,-4,34,8,4);ctx.fill();ctx.restore()}
+  if(fx.dew&&p>0){ctx.fillStyle=`rgba(220,235,245,${.35*ease(p)})`;for(const d of r.dew){ctx.beginPath();ctx.arc(cx+d.x*hw(v,d.t)*.95,top+d.t*v.h,d.r,0,7);ctx.fill()}ctx.fillStyle=`rgba(230,240,248,${.08*ease(p)})`;ctx.fillRect(cx-110,top,220,v.h)}
+ }
+ ctx.restore();
+ if(s){surface(cx,s,lc,S.tg.stir);if(fx.froth&&I>0){const rr=rng(5);for(let i=0;i<40;i++){const a=rr()*7,rad=rr();ctx.beginPath();ctx.arc(cx+Math.cos(a)*s.hs*rad,s.ys+Math.sin(a)*s.hs*.1*rad-1,1.5+rr()*3.2*I,0,7);ctx.fillStyle=`rgba(255,255,255,${(.35+rr()*.4)*Math.min(1,I*fx.froth*2.2)})`;ctx.fill()}}}
+ if(r&&fx.col){ctx.save();ctx.beginPath();ctx.rect(0,0,W,top+2);ctx.clip();column(V,r);ctx.restore();ctx.save();vpath(v,cx,by,3);ctx.clip();column(V,r);ctx.restore()}
+ if(type==='electro')electrodes(V,r,lc);
+ if(r&&fx.frost&&S.dispT<5){const a=clamp((5-S.dispT)/40,0,1),rr=rng(11);ctx.save();vpath(v,cx,by);ctx.clip();const g=ctx.createLinearGradient(0,by-v.h*.5,0,by);g.addColorStop(0,'rgba(235,245,250,0)');g.addColorStop(1,`rgba(235,245,250,${.5*a})`);ctx.fillStyle=g;ctx.fillRect(cx-110,by-v.h*.5,220,v.h*.5);
+  ctx.fillStyle=`rgba(255,255,255,${.7*a})`;for(let i=0;i<260;i++){const yy=by-rr()*rr()*v.h*.5;ctx.fillRect(cx+(rr()*2-1)*v.p[1][1],yy,1.4,1.4)}ctx.restore()}
+ glassFront(v,cx,by);
+ // 잔광(액체 투과 커스틱 + 불꽃/발광 환경광 반사)
+ if(s&&lc[3]>.16){ctx.save();ctx.globalCompositeOperation='lighter';ctx.translate(cx+34,SY+12);ctx.scale(1,.19);drawSoft(0,0,96,lc,.28*lc[3]);ctx.restore()}
+ if(r&&I>0&&(fx.flame||fx.glow||fx.spark)){
+  const ac=fx.flame?fx.flame.c:[255,140,60];
+  ctx.save();ctx.globalCompositeOperation='lighter';
+  drawSoft(cx,by-v.h*.5,190,ac,.16*I);
+  ctx.translate(cx,SY+8);ctx.scale(1,.18);drawSoft(0,0,220,ac,.24*I);
+  ctx.restore();
+ }
+ if(r&&fx.foam)foam(V,r,s,false);
+ if(r&&type==='jar'&&fx.sol)spoon(V,r);
+ if(S.tg.collect&&['beaker','flask','tube','jar'].includes(type)&&!(fx.col||fx.foam))syringe(V,r);
+ drawParts(false);drawParts(true);pourFx(V,r);overlay()}
+function bubble(q){const rad=q.r;
+ const g=ctx.createRadialGradient(q.x-rad*.35,q.y-rad*.35,rad*.1,q.x,q.y,rad);
+ if(q.c){g.addColorStop(0,'rgba(255,255,255,.55)');g.addColorStop(.5,rgba(q.c,.35));g.addColorStop(1,rgba(mul(q.c,.7),.6))}
+ else{g.addColorStop(0,'rgba(255,255,255,.42)');g.addColorStop(.6,'rgba(215,235,248,.10)');g.addColorStop(1,'rgba(255,255,255,.48)')}
+ ctx.beginPath();ctx.arc(q.x,q.y,rad,0,7);ctx.fillStyle=g;ctx.fill();
+ ctx.strokeStyle='rgba(255,255,255,.68)';ctx.lineWidth=.75;ctx.stroke();
+ ctx.beginPath();ctx.arc(q.x-rad*.35,q.y-rad*.38,Math.max(.5,rad*.24),0,7);ctx.fillStyle='rgba(255,255,255,.92)';ctx.fill()}
+function drawParts(add){const t=S.time;if(add){ctx.save();ctx.globalCompositeOperation='lighter'}
+ for(const q of S.parts){
+  if(!add){if(q.k==='fume')drawSoft(q.x,q.y,q.r,q.c,q.a*Math.min(1,q.life*1.6)*Math.min(1,(1-q.life)*8+.2));
+   else if(q.k==='grain'){ctx.fillStyle=rgba(q.c,1);ctx.fillRect(q.x,q.y,q.r,q.r)}
+   else if(q.k==='foamp'){ctx.fillStyle=`rgba(238,236,226,${.9*Math.min(1,q.life*2)})`;ctx.beginPath();ctx.arc(q.x,q.y,q.r,0,7);ctx.fill();ctx.fillStyle='rgba(255,255,255,.5)';ctx.beginPath();ctx.arc(q.x-q.r*.3,q.y-q.r*.3,q.r*.4,0,7);ctx.fill()}
+   else if(q.k==='bub'&&q.tube)bubble(q)}
+  else{if(q.k==='fire'){const l=q.life;drawSoft(q.x,q.y,q.r*(.4+l*.9),[lerp(q.c[0],255,l*l*.7),lerp(q.c[1],255,l*l*.7),lerp(q.c[2],255,l*l*.6)],.5*l)}
+   else if(q.k==='spark'){ctx.strokeStyle=rgba(q.c,Math.min(1,q.life*1.5));ctx.lineWidth=q.big?3:1.4;ctx.beginPath();ctx.moveTo(q.px||q.x,q.py||q.y);ctx.lineTo(q.x,q.y);ctx.stroke();if(q.big)drawSoft(q.x,q.y,9,q.c,.6*q.life)}}}
+ if(add)ctx.restore()}
+function overlay(){if(S.flash>0){ctx.save();applyCam();ctx.globalCompositeOperation='lighter';const V=vesselNow();const g=ctx.createRadialGradient(V.cx,V.top+40,10,V.cx,V.top+40,700);g.addColorStop(0,`rgba(255,255,250,${Math.min(1,S.flash*1.3)})`);g.addColorStop(.35,`rgba(255,250,235,${S.flash*.7})`);g.addColorStop(1,`rgba(255,240,220,${S.flash*.25})`);ctx.fillStyle=g;ctx.fillRect(0,0,W,H);ctx.restore()}}
+
+function solids(V,r,s){const sol=r.fx.sol;if(!sol)return;const {cx,by,top,v,type}=V;if(type==='jar')return;const si=Math.max(0,r.items.findIndex(id=>kindOf(id)==='s')),k=ease(stageK(si)),p=r.p,t=S.time;if(k<=0)return;
+ const c=sol.c1?lerpC(sol.c,sol.c1,ease(sol.fast?Math.min(1,p*3.3):p)):sol.c, dy=(1-k)*-(v.h+60);
+ if(sol.k==='gran'){const sc=1-(sol.dis||0)*p;for(const g of r.gran){if(sc<=.03)break;const x=cx+g.x*(hw(v,.95)/60),y=by-7-g.r*sc*.6+dy,rad=g.r*sc;const gr=ctx.createRadialGradient(x-rad*.4,y-rad*.4,1,x,y,rad);gr.addColorStop(0,rgba(mul(c,1.35)));gr.addColorStop(1,rgba(mul(c,.6)));ctx.fillStyle=gr;ctx.beginPath();for(let a=0;a<7;a+=.9)ctx.lineTo(x+Math.cos(a)*rad*(.8+.3*Math.sin(a*3+g.s)),y+Math.sin(a)*rad*(.75+.25*Math.cos(a*2+g.s)));ctx.fill()}}
+ else if(sol.k==='strip'){const x=cx+12,y0=top-34+dy,len=(by-18-(top-34))*(1-(sol.dis||0)*p*.9);const g=ctx.createLinearGradient(x,0,x+13,0);g.addColorStop(0,rgba(mul(sol.c,.6)));g.addColorStop(.4,rgba(mul(sol.c,1.3)));g.addColorStop(1,rgba(mul(sol.c,.7)));ctx.fillStyle=g;ctx.fillRect(x,y0,13,len);
+  if(sol.c1&&s&&p>0){const yl=Math.max(s.ys,y0);const g2=ctx.createLinearGradient(x,0,x+13,0);g2.addColorStop(0,rgba(mul(sol.c1,.6),ease(p)));g2.addColorStop(.4,rgba(mul(sol.c1,1.25),ease(p)));g2.addColorStop(1,rgba(mul(sol.c1,.7),ease(p)));ctx.fillStyle=g2;ctx.fillRect(x-1.5*p,yl,13+3*p,y0+len-yl+1.5*p);
+   const rr=rng(3);ctx.fillStyle=rgba(mul(sol.c1,.55),.8*p);for(let i=0;i<90*p;i++)ctx.fillRect(x-2+rr()*16,yl+rr()*(y0+len-yl),1.6,1.6)}}
+ else if(sol.k==='wire'){const x=cx+16;ctx.strokeStyle=rgba(mul(sol.c,1.1));ctx.lineWidth=2.6;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x+26,top-26+dy);ctx.lineTo(x,top+10+dy);const y1=by-104+dy;ctx.lineTo(x,y1);for(let a=0;a<Math.PI*2*6;a+=.3)ctx.lineTo(x+Math.sin(a)*15,y1+a*2.1+Math.cos(a)*3);ctx.stroke();
+  ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=.8;ctx.stroke();
+  if(sol.tree&&p>0){const n=Math.floor(r.tree.length*ease(p));ctx.lineCap='round';for(let i=0;i<n;i++){const q=r.tree[i],a=q.u*Math.PI*12,bx=x+Math.sin(a)*15,byy=y1+a*2.1+Math.cos(a)*3,gk=Math.min(1,(ease(p)*r.tree.length-i)/14),l=q.l*gk,ex=bx+Math.cos(q.a)*l,ey=byy+Math.sin(q.a)*l*.8;
+    ctx.strokeStyle=rgba(mul(sol.tree,.72+q.b*.4),.95);ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(bx,byy);ctx.lineTo(ex,ey);const mx=lerp(bx,ex,.55),my=lerp(byy,ey,.55);ctx.moveTo(mx,my);ctx.lineTo(mx+Math.cos(q.a+.9)*l*.4,my+Math.sin(q.a+.9)*l*.4);ctx.moveTo(mx,my);ctx.lineTo(mx+Math.cos(q.a-.8)*l*.35,my+Math.sin(q.a-.8)*l*.35);ctx.stroke();
+    if(q.b>.7){ctx.fillStyle='rgba(255,255,255,.9)';ctx.fillRect(ex-.8,ey-.8,1.6,1.6)}}}}
+ else if(sol.k==='float'){const st=solidSite(V,r),rad=9*(1-p*.85)*k;if(rad>.6&&s){const g=ctx.createRadialGradient(st.x-rad*.4,st.y-rad*.5,.5,st.x,st.y,rad);g.addColorStop(0,'#fff');g.addColorStop(.4,rgba(sol.c));g.addColorStop(1,rgba(mul(sol.c,.5)));ctx.fillStyle=g;ctx.beginPath();ctx.arc(st.x,st.y+dy,rad,0,7);ctx.fill();
+   ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1;for(let i=1;i<3;i++){ctx.beginPath();ctx.ellipse(st.x,st.y+3,rad+i*7+Math.sin(t*8)*2,2+i,0,0,7);ctx.stroke()}}}
+ else if(sol.k==='pile'){const w=(type==='tube'?19:type==='flask'?52:46)*k*(1-(sol.shrink||0)*p),h=(type==='tube'?30:22)*k*(1-(sol.shrink||0)*p),y=by-5;const g=ctx.createLinearGradient(0,y-h,0,y);g.addColorStop(0,rgba(mul(c,1.2)));g.addColorStop(1,rgba(mul(c,.6)));ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(cx-w,y);ctx.quadraticCurveTo(cx-w*.5,y-h*1.5,cx,y-h);ctx.quadraticCurveTo(cx+w*.6,y-h*1.3,cx+w,y);ctx.closePath();ctx.fill();
+  const rr=rng(21);ctx.fillStyle=rgba(mul(c,1.5),.5);for(let i=0;i<40;i++){const xx=(rr()*2-1)*w*.8,yy=rr()*h*.7*(1-Math.abs(xx)/w);ctx.fillRect(cx+xx,y-2-yy,1.3,1.3)}
+  if(sol.bead)beads(cx,y-h*.5,w*.7,p,r);
+  const gl=glowAmt(r);if(gl>0){ctx.save();ctx.globalCompositeOperation='lighter';drawSoft(cx,y-h*.4,w*1.6,[255,120,40],.55*gl);ctx.restore()}}}
+function beads(cx,y,w,p,r){const rr=rng(8);for(let i=0;i<7;i++){const x=cx+(rr()*2-1)*w,yy=y+(rr()-.5)*8,rad=(2+rr()*4)*clamp(p*1.4-i*.08,0,1);if(rad<.4)continue;const g=ctx.createRadialGradient(x-rad*.4,yy-rad*.4,.3,x,yy,rad);g.addColorStop(0,'#fff');g.addColorStop(.35,'#c9cdd3');g.addColorStop(1,'#4c5056');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,yy,rad,0,7);ctx.fill()}}
+function glowAmt(r){const g=r.fx.glow||0;if(!g)return 0;return g*(r.phase==='react'?Math.min(1,r.p*5+.2):r.phase==='intro'?0:Math.max(.15,1-r.st*.3))}
+function column(V,r){const {cx,by,top}=V,p=r.p,k=clamp((p-.22)/.78,0,1);if(k<=0)return;const n=Math.floor(r.lumps.length*ease(k)),H0=290*ease(k);
+ for(let i=0;i<n;i++){const l=r.lumps[i],f=i/r.lumps.length,y=by-22-f*290,inside=y>top+10,x=cx+l.x*(inside?1:.8)+Math.sin(f*9)*6,rad=inside?l.r+22:l.r+4;
+  const g=ctx.createRadialGradient(x-rad*.35,y-rad*.35,2,x,y,rad);g.addColorStop(0,'#4a4744');g.addColorStop(.45,'#1b1a19');g.addColorStop(1,'#070707');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,rad,0,7);ctx.fill();
+  const rr=rng(i*7+1);ctx.fillStyle='rgba(0,0,0,.6)';for(let j=0;j<5;j++){ctx.beginPath();ctx.arc(x+(rr()-.5)*rad*1.2,y+(rr()-.5)*rad*1.2,1+rr()*3,0,7);ctx.fill()}
+  ctx.fillStyle='rgba(120,116,112,.25)';for(let j=0;j<4;j++)ctx.fillRect(x-rad*.5+rr()*rad*.5,y-rad*.6+rr()*rad*.4,1.5,1.5)}}
+function foam(V,r,s,inside){if(!s)return;const {cx,top,v}=V,p=r.p,k=Math.min(1,p*2.4),ys=s.ys,rr=rng(17),t=S.time;const fall=r.phase==='settle'||r.phase==='done'?Math.max(.6,1-r.st*.08):1;
+ const topY=lerp(ys,top-120*fall,ease(k));
+ const blob=(x,y,rad)=>{const g=ctx.createRadialGradient(x-rad*.3,y-rad*.35,1,x,y,rad);g.addColorStop(0,'rgba(255,255,252,.98)');g.addColorStop(.7,'rgba(226,224,214,.96)');g.addColorStop(1,'rgba(170,168,160,.9)');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,rad,0,7);ctx.fill()};
+ if(inside){for(let y=ys;y>Math.max(topY,top);y-=9){const h=hw(v,(y-top)/v.h);for(let x=-h;x<=h;x+=11)blob(cx+x+(rr()-.5)*8,y+(rr()-.5)*6+Math.sin(t*5+x)*1,8+rr()*5)}}
+ else if(topY<top){const over=(top-topY)/120;for(let i=0;i<70;i++){const a=rr()*7,d=Math.sqrt(rr()),R0=24+52*over,x=cx+Math.cos(a)*R0*d*1.25,y=top-10-over*46+Math.sin(a)*R0*d*.75+Math.max(0,Math.abs(Math.cos(a))*d-.55)*90*over;blob(x,y+Math.sin(t*4+i)*1.2,7+rr()*8)}
+  const pk=clamp((p-.35)/.65,0,1)*(r.phase==='intro'?0:1);if(pk>0)for(const sx of[-1,1])for(let i=0;i<16;i++){const x=cx+sx*(100+rr()*60*pk),y=SY+8-rr()*22*pk;blob(x,y,(6+rr()*9)*pk)}}}
+function spoon(V,r){const {cx,by,top,v}=V,sol=r.fx.sol,si=Math.max(0,r.items.findIndex(id=>kindOf(id)==='s')),k=ease(stageK(si));if(k<=0)return;const y=lerp(top-160,by-v.h*.42,k),p=r.p;
+ ctx.strokeStyle=metalGrad(cx-3,cx+3,'#555','#bbb');ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(cx+12,y);ctx.lineTo(cx+12,y-v.h*.75);ctx.stroke();
+ ctx.fillStyle=metalGrad(cx-40,cx+40,'#3c3f43','#8e9499');ctx.beginPath();ctx.ellipse(cx,y-v.h*.6+ (k<1?0:0),v.p[0][1]+6,5,0,0,7);ctx.fill();
+ const c=sol.c1?lerpC(sol.c,sol.c1,ease(p)):sol.c;ctx.fillStyle=rgba(mul(c,1));ctx.beginPath();ctx.ellipse(cx,y-2,13*(1-p*.3),8*(1-p*.4),0,Math.PI,0);ctx.fill();
+ ctx.fillStyle=metalGrad(cx-16,cx+16,'#33363a','#8a9096');ctx.beginPath();ctx.moveTo(cx-16,y-2);ctx.quadraticCurveTo(cx,y+18,cx+16,y-2);ctx.closePath();ctx.fill();
+ const gl=glowAmt(r);if(gl>0){ctx.save();ctx.globalCompositeOperation='lighter';drawSoft(cx,y-4,34,[255,130,50],.7*Math.min(1,gl));ctx.restore()}}
+function crucible(V,r){const {cx,by,top,v}=V,fx=r?r.fx:{},p=r?r.p:0,sol=fx.sol;
+ // 본체
+ vpath(v,cx,by);let g=ctx.createLinearGradient(cx-56,0,cx+56,0);g.addColorStop(0,'#8f8b83');g.addColorStop(.28,'#f2efe8');g.addColorStop(.6,'#cfcbc2');g.addColorStop(1,'#6f6b64');ctx.fillStyle=g;ctx.fill();
+ g=ctx.createLinearGradient(0,top,0,by);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.28)');ctx.fillStyle=g;ctx.fill();
+ const hot=clamp((S.dispT-450)/900,0,1);if(hot>0){ctx.save();ctx.globalCompositeOperation='lighter';vpath(v,cx,by);ctx.clip();g=ctx.createLinearGradient(0,top,0,by);g.addColorStop(0,`rgba(255,90,20,${hot*.2})`);g.addColorStop(1,`rgba(255,110,30,${hot*.75})`);ctx.fillStyle=g;ctx.fillRect(cx-60,top,120,v.h);ctx.restore()}
+ // 입구
+ ctx.beginPath();ctx.ellipse(cx,top,54,13,0,0,7);g=ctx.createLinearGradient(0,top-13,0,top+13);g.addColorStop(0,'#3d3a36');g.addColorStop(1,'#8d8980');ctx.fillStyle=g;ctx.fill();ctx.strokeStyle='#f6f3ec';ctx.lineWidth=2.5;ctx.stroke();
+ if(r){const solidItems=r.items.filter(id=>kindOf(id)==='s');let k=0;r.items.forEach((id,i)=>{if(kindOf(id)==='s')k+=ease(stageK(i))});k=solidItems.length?k/solidItems.length:0;
+  if(fx.liq0){const k0=ease(stageK(0));ctx.beginPath();ctx.ellipse(cx,top+3,44*k0,8*k0,0,0,7);ctx.fillStyle=`rgba(200,220,235,${.35*(1-p*.8)})`;ctx.fill()}
+  if(sol&&sol.k==='pile'&&k>0){const c=sol.c1?lerpC(sol.c,sol.c1,ease(p)):sol.c,gs=1+(sol.grow||0)*ease(p),w=40*k*Math.min(1.25,gs),h=(16*k)*gs;
+   ctx.save();ctx.beginPath();ctx.rect(cx-80,top-200,160,200+4);ctx.ellipse(cx,top,52,12,0,0,Math.PI);ctx.clip('nonzero');
+   g=ctx.createLinearGradient(0,top-h,0,top+8);g.addColorStop(0,rgba(mul(c,1.25)));g.addColorStop(1,rgba(mul(c,.6)));ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(cx-w,top+4);ctx.quadraticCurveTo(cx-w*.55,top-h*1.5,cx,top-h);ctx.quadraticCurveTo(cx+w*.6,top-h*1.4,cx+w,top+4);ctx.quadraticCurveTo(cx,top+14,cx-w,top+4);ctx.fill();
+   const rr=rng(4);ctx.fillStyle=rgba(mul(c,1.6),.45);for(let i=0;i<50;i++){const xx=(rr()*2-1)*w*.85;ctx.fillRect(cx+xx,top+2-rr()*h*.8*(1-Math.abs(xx)/w),1.4,1.4)}
+   ctx.restore();if(sol.bead)beads(cx,top-h*.3,w*.6,p,r);
+   const gl=glowAmt(r);if(gl>0){ctx.save();ctx.globalCompositeOperation='lighter';drawSoft(cx,top-h*.3,70,[255,110,35],Math.min(.9,.5*gl));if(gl>1)drawSoft(cx,top-h*.3,36,[255,230,170],.5);ctx.restore()}}
+  if(sol&&sol.k==='ribbon'){const kk=ease(stageK(r.items.findIndex(id=>kindOf(id)==='s')));if(kk>0){const tx=cx+lerp(160,0,kk),ty=top-96;ctx.strokeStyle=metalGrad(0,0,'#555','#999');ctx.strokeStyle='#8a9096';ctx.lineWidth=3.5;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(tx+150,ty-50);ctx.lineTo(tx+6,ty);ctx.moveTo(tx+150,ty-40);ctx.lineTo(tx+6,ty+4);ctx.stroke();
+    const len=62*(1-p*.9);ctx.strokeStyle=rgba(sol.c);ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(tx+4,ty+2);ctx.lineTo(tx,ty+len);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.4)';ctx.lineWidth=1;ctx.stroke();r.ribTip={x:tx,y:ty+len}}
+   if(fx.ash&&p>0){ctx.fillStyle=rgba(fx.ash,.95);ctx.beginPath();ctx.ellipse(cx,top+3,34*ease(p),6*ease(p),0,0,7);ctx.fill()}}
+ }
+ // 앞쪽 테두리
+ ctx.beginPath();ctx.ellipse(cx,top,54,13,0,0,Math.PI);ctx.strokeStyle='#fbf9f3';ctx.lineWidth=3;ctx.stroke()}
+function reactor(V,r){const {cx,by,top,v}=V,p=r?r.p:0,t=S.time;shadow(cx,SY+4,110,.6);
+ ctx.fillStyle=metalGrad(cx-30,cx+30,'#3a3e43','#9aa1a8');ctx.fillRect(cx-60,by-6,120,10);
+ vpath(v,cx,by-4);let g=ctx.createLinearGradient(cx-74,0,cx+74,0);g.addColorStop(0,'#3b4046');g.addColorStop(.22,'#c4cad0');g.addColorStop(.42,'#7d848b');g.addColorStop(.8,'#33373c');g.addColorStop(1,'#5a6067');ctx.fillStyle=g;ctx.fill();
+ ctx.fillStyle=metalGrad(cx-86,cx+86,'#2e3236','#a9b0b7');ctx.beginPath();ctx.roundRect(cx-86,top-6,172,16,3);ctx.fill();ctx.beginPath();ctx.roundRect(cx-86,by-30,172,14,3);ctx.fill();
+ ctx.fillStyle='#1c1e21';for(let i=-3;i<=3;i++){ctx.beginPath();ctx.arc(cx+i*24,top+2,4,0,7);ctx.arc(cx+i*24,by-23,4,0,7);ctx.fill()}
+ // 가열대
+ const hot=clamp((S.temp-150)/900,0,1);if(hot>0){ctx.save();ctx.globalCompositeOperation='lighter';drawSoft(cx,by-40,120,[255,90,30],.35*hot);ctx.restore()}
+ // 관찰창
+ const wy=top+v.h*.5;ctx.fillStyle='#17191b';ctx.beginPath();ctx.arc(cx,wy,44,0,7);ctx.fill();ctx.fillStyle=metalGrad(cx-44,cx+44,'#4a4f55','#c9cfd5');ctx.beginPath();ctx.arc(cx,wy,44,0,7);ctx.arc(cx,wy,35,0,7,true);ctx.fill();
+ ctx.save();ctx.beginPath();ctx.arc(cx,wy,35,0,7);ctx.clip();ctx.fillStyle='#0b0c0d';ctx.fillRect(cx-40,wy-40,80,80);
+ const gl=r?glowAmt(r):0;ctx.strokeStyle=`rgb(${90+150*Math.min(1,gl+hot*.6)},${70+50*Math.min(1,gl)},${60})`;ctx.lineWidth=1.2;ctx.beginPath();for(let i=-36;i<=36;i+=6){ctx.moveTo(cx+i,wy+4);ctx.lineTo(cx+i,wy+34);ctx.moveTo(cx-36,wy+22+i/2);ctx.lineTo(cx+36,wy+22+i/2)}ctx.stroke();
+ if(gl>0||hot>0){ctx.globalCompositeOperation='lighter';drawSoft(cx,wy+18,50,[255,110,40],Math.min(.9,gl*.6+hot*.3))}
+ if(r&&r.phase!=='intro'){ctx.globalCompositeOperation='lighter';for(let i=0;i<16;i++){const a=t*(.6+i*.07)+i*1.7,rad=8+i*1.6;drawSoft(cx+Math.cos(a)*rad,wy-8+Math.sin(a*1.3)*rad*.6,7,[200,220,240],.12+.1*p)}}
+ ctx.restore();ctx.beginPath();ctx.arc(cx-10,wy-10,26,Math.PI*1.1,Math.PI*1.5);ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=2;ctx.stroke();
+ // 압력계
+ const gx=cx+46,gy=top-40;ctx.fillStyle=metalGrad(gx-4,gx+4,'#555','#bbb');ctx.fillRect(gx-3,gy,6,36);ctx.fillStyle='#d9dcdf';ctx.beginPath();ctx.arc(gx,gy,24,0,7);ctx.fill();ctx.fillStyle='#f4f3ee';ctx.beginPath();ctx.arc(gx,gy,20,0,7);ctx.fill();
+ ctx.strokeStyle='#333';ctx.lineWidth=1;for(let i=0;i<=10;i++){const a=Math.PI*.75+i*Math.PI*1.5/10;ctx.beginPath();ctx.moveTo(gx+Math.cos(a)*15,gy+Math.sin(a)*15);ctx.lineTo(gx+Math.cos(a)*19,gy+Math.sin(a)*19);ctx.stroke()}
+ S.pk=lerp(S.pk||0,S.tg.press?.68:.03,.05);const na=Math.PI*.75+(S.pk+Math.sin(t*9)*.004)*Math.PI*1.5;ctx.strokeStyle='#b3261e';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(gx,gy);ctx.lineTo(gx+Math.cos(na)*16,gy+Math.sin(na)*16);ctx.stroke();ctx.fillStyle='#222';ctx.beginPath();ctx.arc(gx,gy,2.5,0,7);ctx.fill();
+ ctx.font='7px system-ui';ctx.fillStyle='#333';ctx.textAlign='center';ctx.fillText('atm',gx,gy+12);
+ // 배관
+ ctx.strokeStyle=metalGrad(0,0,'#777','#bbb');ctx.strokeStyle='#8f969d';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(cx-40,top-6);ctx.lineTo(cx-40,top-40);ctx.lineTo(cx-200,top-40);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=2;ctx.stroke()}
+function psu(r){const x=150,y=SY-70;shadow(x+45,SY+4,60,.5);ctx.fillStyle=metalGrad(x,x+90,'#23262a','#4b5056');ctx.beginPath();ctx.roundRect(x,y,90,72,5);ctx.fill();ctx.fillStyle='#0a0f0a';ctx.fillRect(x+10,y+10,46,20);
+ const on=S.tg.electro||(r&&r.fx.elec&&r.phase!=='intro');ctx.fillStyle=on?'#7be08a':'#234428';ctx.font='bold 13px ui-monospace,monospace';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(on?'6.0 V':'0.0 V',x+14,y+21);
+ ctx.fillStyle='#b3261e';ctx.beginPath();ctx.arc(x+68,y+18,6,0,7);ctx.fill();ctx.fillStyle='#161616';ctx.beginPath();ctx.arc(x+68,y+42,6,0,7);ctx.fill();ctx.fillStyle='#6d7379';ctx.beginPath();ctx.arc(x+26,y+50,9,0,7);ctx.fill()}
+function electrodes(V,r,lc){const {cx,by,top}=V,e=r&&r.fx.elec||{ra:0,rb:0},p=r?r.p:0,tt=top-34;
+ [[-38,e.ra,e.ga,null,'#161616','−'],[38,e.rb,e.gb,e.bc,'#b3261e','+']].forEach(([dx,ra,gas,gc,wc,sign])=>{const x=cx+dx,gh=ra*ease(p)*120;
+  // 시험관 안 액체
+  ctx.fillStyle=rgba(lc[3]<.2?[150,190,215]:lc,Math.max(lc[3],.3));ctx.beginPath();ctx.roundRect(x-15,tt+gh,30,Math.max(0,by-24-(tt+gh)),gh>8?0:[14,14,0,0]);ctx.fill();
+  if(gh>1){ctx.fillStyle=gc?rgba(gc,.45):'rgba(10,12,14,.35)';ctx.beginPath();ctx.roundRect(x-15,tt,30,gh,[14,14,0,0]);ctx.fill();ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillRect(x-14,tt+gh-1,28,2)}
+  // 전극
+  const dep=e.dep&&dx<0?lerpC([34,34,36],e.dep,ease(p)):[34,34,36];let g=ctx.createLinearGradient(x-4,0,x+4,0);g.addColorStop(0,rgba(mul(dep,.7)));g.addColorStop(.5,rgba(mul(dep,1.5)));g.addColorStop(1,rgba(mul(dep,.6)));ctx.fillStyle=g;ctx.fillRect(x-3.5,by-104,7,88);
+  // 시험관 유리
+  ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1.6;ctx.beginPath();ctx.roundRect(x-15,tt,30,by-24-tt,[14,14,0,0]);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.22)';ctx.fillRect(x-11,tt+12,3,by-60-tt);
+  // 전선
+  ctx.strokeStyle=wc;ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x,by-16);ctx.quadraticCurveTo(x+dx*.9,by-2,cx+dx*2.3,by-30);ctx.lineTo(cx+dx*2.5,top-6);ctx.bezierCurveTo(cx+dx*2.6,top-80,260,top-60,236,SY-(dx<0?28:52));ctx.stroke();
+  ctx.font='bold 12px system-ui';ctx.fillStyle='rgba(255,255,255,.8)';ctx.textAlign='center';ctx.fillText('('+sign+')'+(gas&&gh>10?' '+gas:''),x,tt-10)})}
+function syringe(V,r){const {cx,top}=V,y=84,x0=560,x1=770;const f=r&&r.rx&&r.rx.g?ease(r.p):0;
+ stand(742,700,y,30);
+ ctx.strokeStyle='rgba(215,232,244,.55)';ctx.lineWidth=5;ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(cx+6,top+12);ctx.lineTo(cx+6,y+14);ctx.quadraticCurveTo(cx+6,y,cx+22,y);ctx.lineTo(x0,y);ctx.stroke();ctx.strokeStyle='rgba(10,12,14,.5)';ctx.lineWidth=2;ctx.stroke();
+ ctx.fillStyle='#3a2f2a';ctx.beginPath();ctx.roundRect(cx-V.v.p[0][1]+3,top-6,V.v.p[0][1]*2-6,14,3);ctx.fill();
+ ctx.fillStyle='rgba(200,222,238,.1)';ctx.beginPath();ctx.roundRect(x0,y-16,x1-x0,32,4);ctx.fill();
+ const gc=r&&r.fx.fume&&r.fx.gfill?r.fx.fume.c:(r&&r.fx.elec&&r.fx.elec.bc)||[225,238,246];const px=x0+12+f*(x1-x0-60);
+ if(f>0){ctx.fillStyle=rgba(gc,gc[0]>215?.12:.4);ctx.fillRect(x0+2,y-14,px-x0-2,28)}
+ ctx.fillStyle='#5b6066';ctx.fillRect(px,y-14,8,28);ctx.fillStyle=metalGrad(0,0,'#888','#ccc');ctx.fillStyle='rgba(215,230,240,.35)';ctx.fillRect(px+8,y-4,x1-px+26-8,8);ctx.fillStyle='rgba(215,230,240,.5)';ctx.fillRect(Math.max(px+8,x1+18),y-14,6,28);
+ ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(x0,y-16,x1-x0,32,4);ctx.stroke();ctx.fillStyle='rgba(255,255,255,.25)';ctx.fillRect(x0+4,y-12,x1-x0-8,3);
+ ctx.fillStyle='rgba(255,255,255,.5)';ctx.font='8px system-ui';ctx.textAlign='center';for(let i=0;i<=5;i++){const xx=x0+12+i*(x1-x0-60)/5;ctx.fillRect(xx,y+8,1,7);ctx.fillText(i*20,xx,y+26)}}
+function pourFx(V,r){if(!r||r.phase!=='intro')return;const i=Math.min(r.items.length-1,Math.floor(r.t/SEG));if(r.t>=r.items.length*SEG)return;const k=stageK(i),id=r.items[i],kind=kindOf(id),c=getRG(id)[3],{cx,top}=V;
+ const inK=ease(clamp(k/.2,0,1))*ease(clamp((1-k)/.18,0,1));
+ if(kind==='aq'||kind==='l'){const ang=lerp(.3,1.95,inK),px=cx-56,py=top-72+(1-inK)*-40;ctx.globalAlpha=Math.min(1,inK*3);bottle(px,py,ang,c,getRG(id)[0]);ctx.globalAlpha=1;
+  if(k>.15&&k<.85){const tx=px+58*Math.sin(ang),ty=py-58*Math.cos(ang),ys=r.fx.liq?V.by-4-levelNow(r)*(V.v.h-10):V.top+10;const g=ctx.createLinearGradient(tx-3,0,tx+3,0);g.addColorStop(0,rgba(c,Math.max(.35,c[3])));g.addColorStop(.5,'rgba(255,255,255,.55)');g.addColorStop(1,rgba(c,Math.max(.3,c[3])));ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(tx-2.5,ty);ctx.quadraticCurveTo(tx+1,(ty+ys)/2,tx-1.5+Math.sin(S.time*30),ys);ctx.lineTo(tx+2.5+Math.sin(S.time*30),ys);ctx.quadraticCurveTo(tx+4,(ty+ys)/2,tx+2.5,ty);ctx.fill();
+   if(r.fx.liq&&R()<.5)P({k:'bub',x:tx+(R()-.5)*14,y:ys+8+R()*20,r:1+R()*2.5,vy:-(30+R()*40),ph:R()*7})}}
+ else if(kind==='s'){const ang=lerp(.2,1.5,inK),px=cx-70,py=top-78+(1-inK)*-40;ctx.globalAlpha=Math.min(1,inK*3);bottle(px,py,ang,c,getRG(id)[0],true);ctx.globalAlpha=1;
+  if(k>.2&&k<.8&&!(r.fx.sol&&['strip','wire','ribbon','float'].includes(r.fx.sol.k)))for(let j=0;j<2;j++)P({k:'grain',x:cx-12+R()*24,y:top-60,vy:40+R()*60,r:1.5+R()*2,c,ty:V.type==='crucible'?top:V.by-12})}
+ else{ // 기체 주입
+  ctx.strokeStyle='#6d7379';ctx.lineWidth=6;ctx.lineCap='round';ctx.globalAlpha=inK;ctx.beginPath();ctx.moveTo(cx-220,top-90);ctx.quadraticCurveTo(cx-60,top-100,cx-14,top-24);ctx.lineTo(cx-14,top+26);ctx.stroke();ctx.strokeStyle='rgba(255,255,255,.3)';ctx.lineWidth=1.5;ctx.stroke();
+  ctx.fillStyle='#e9e6dc';ctx.fillRect(cx-200,top-112,58,18);ctx.fillStyle='#222';ctx.font='bold 10px "Times New Roman",serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(getRG(id)[0],cx-171,top-103);ctx.globalAlpha=1;
+  if(k>.15&&k<.9&&R()<.5)P({k:'fume',x:cx-14,y:top+30,vx:(R()-.5)*30,vy:20+R()*30,r:8,life:1,d:.9,c,a:c[0]>215?.06:.3})}}
+
+/* ---------- 불꽃 반응 ---------- */
+function wlX(nm,x0,w){return x0+(clamp(nm,380,780)-380)/400*w}
+function renderFlame(){const t=S.time,f=S.fl,cx=CX,fy=SY-64,fh=170,fd=f.sample?FLAME[f.sample]:null;
+ shadow(cx,SY+4,60,.55);burner(cx,SY+2,0,t);
+ const col=fd?(f.ck>.5?fd.co:fd.c):null,ins=ease(f.k);
+ bflame(cx,fy,fh,t,col,ins*(f.ck>.5&&f.sample==='Na'?.25:1));
+ if(fd&&f.k>.7){const dim=f.ck>.5&&f.sample==='Na'?.2:1;if(R()<.8*dim)P({k:'fire',x:cx+10+(R()-.5)*18,y:fy-fh*.42,vx:(R()-.5)*20,vy:-(70+R()*120),r:12+R()*14,life:1,d:1.2+R(),c:col});}
+ drawParts(true);
+ // 니크롬선
+ const wx=lerp(cx+260,cx+10,ins),wy=fy-fh*.4;ctx.strokeStyle='#a8adb3';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(wx+8,wy);ctx.lineTo(wx+170,wy+26);ctx.stroke();ctx.beginPath();ctx.arc(wx,wy,7,0,7);ctx.strokeStyle=ins>.9?'#ffb27a':'#a8adb3';ctx.stroke();
+ if(fd){ctx.fillStyle='rgba(245,245,240,.85)';ctx.beginPath();ctx.arc(wx,wy,3.2,0,7);ctx.fill()}
+ ctx.fillStyle='rgba(205,225,238,.35)';ctx.beginPath();ctx.roundRect(wx+170,wy+20,120,10,5);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1;ctx.stroke();
+ if(ins>.9){ctx.save();ctx.globalCompositeOperation='lighter';drawSoft(wx,wy,14,[255,150,70],.5);ctx.restore()}
+ // 시료 접시
+ for(let i=0;i<3;i++){const x=640+i*86,y=SY+16;ctx.fillStyle='rgba(205,225,238,.14)';ctx.beginPath();ctx.ellipse(x,y,32,8,0,0,7);ctx.fill();ctx.strokeStyle='rgba(255,255,255,.45)';ctx.stroke();ctx.fillStyle='rgba(244,244,240,.9)';ctx.beginPath();ctx.ellipse(x,y-1,14,4,0,0,7);ctx.fill()}
+ // 코발트 유리
+ if(f.ck>0){const gx=lerp(-260,cx-150,ease(f.ck));ctx.fillStyle='rgba(25,45,190,.5)';ctx.beginPath();ctx.roundRect(gx,fy-fh-80,300,fh+150,6);ctx.fill();ctx.strokeStyle='rgba(150,170,255,.6)';ctx.lineWidth=2;ctx.stroke();
+  const g=ctx.createLinearGradient(gx,0,gx+300,0);g.addColorStop(0,'rgba(255,255,255,.18)');g.addColorStop(.2,'rgba(255,255,255,0)');ctx.fillStyle=g;ctx.fillRect(gx,fy-fh-80,300,fh+150);
+  ctx.fillStyle='rgba(220,225,255,.8)';ctx.font='11px system-ui';ctx.textAlign='left';ctx.fillText('코발트 유리 (청색 필터)',gx+10,fy-fh-64)}
+ // 스펙트럼
+ const sx=560,sw=340,sy=92,sh=46;ctx.fillStyle='rgba(10,11,12,.8)';ctx.beginPath();ctx.roundRect(sx-14,sy-34,sw+28,sh+70,8);ctx.fill();ctx.strokeStyle='#3a3f44';ctx.lineWidth=1;ctx.stroke();
+ const g=ctx.createLinearGradient(sx,0,sx+sw,0);[[380,'#1a0030'],[430,'#3300cc'],[470,'#0060ff'],[495,'#00d0d0'],[530,'#00e040'],[575,'#f0f000'],[610,'#ff8000'],[660,'#f00000'],[780,'#300000']].forEach(([nm,c])=>g.addColorStop((nm-380)/400,c));
+ ctx.globalAlpha=.22;ctx.fillStyle=g;ctx.fillRect(sx,sy,sw,sh);ctx.globalAlpha=1;
+ if(fd&&f.k>.6){ctx.save();ctx.beginPath();ctx.rect(sx,sy,sw,sh);ctx.clip();ctx.globalCompositeOperation='lighter';fd.lines.forEach((nm,i)=>{const x=wlX(nm,sx,sw);let a=(i===0?1:.6)*ins;if(f.ck>.5&&nm>480&&nm<640)a*=.06;ctx.fillStyle=g;ctx.globalAlpha=a;ctx.fillRect(x-2.5,sy,5,sh);ctx.globalAlpha=a*.9;ctx.fillStyle='#fff';ctx.fillRect(x-.6,sy,1.2,sh)});ctx.restore();ctx.globalAlpha=1}
+ if(f.ck>.5){ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(wlX(480,sx,sw),sy,wlX(640,sx,sw)-wlX(480,sx,sw),sh);ctx.fillStyle='rgba(255,255,255,.45)';ctx.font='9px system-ui';ctx.textAlign='center';ctx.fillText('필터 흡수 영역',wlX(560,sx,sw),sy+sh/2)}
+ ctx.fillStyle='rgba(255,255,255,.6)';ctx.font='9px system-ui';ctx.textAlign='center';ctx.textBaseline='top';for(let nm=400;nm<=750;nm+=50){ctx.fillRect(wlX(nm,sx,sw),sy+sh,1,4);ctx.fillText(nm,wlX(nm,sx,sw),sy+sh+6)}
+ ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle='rgba(255,255,255,.75)';ctx.font='11px system-ui';ctx.fillText('방출 스펙트럼 (nm)',sx,sy-12);
+ if(fd){ctx.textAlign='right';ctx.fillStyle=rgba(f.ck>.5?fd.co:fd.c);ctx.fillText(fd.salt+' · 주 방출선 '+fd.lines[0]+' nm',sx+sw,sy-12)}
+ overlay()}
+
+
+/* ---------- 스펙트럼 분광 실험대 ---------- */
+function renderSpec(){
+ const t=S.time,sp=S.spec,sd=SPEC_DATA[sp.el]||SPEC_DATA.H,isSun=sp.kind==='sun',isAbs=sp.kind==='abs';
+ // 고전압 전원장치 & 방전관 거치대
+ const tx=250,ty=SY-115;
+ shadow(tx,SY+4,135,.58);
+ // 거치대 양쪽 지주
+ [tx-115,tx+115].forEach(px=>{
+  ctx.fillStyle=metalGrad(px-18,px+18,'#23262a','#4c5258');ctx.beginPath();ctx.roundRect(px-18,SY-10,36,12,3);ctx.fill();
+  ctx.fillStyle=metalGrad(px-4,px+4,'#555b61','#bfc5cb');ctx.fillRect(px-3.5,ty-12,7,SY-ty+4);
+  ctx.fillStyle='#1f2226';ctx.beginPath();ctx.roundRect(px-9,ty-14,18,28,4);ctx.fill();
+ });
+ // 고전압 전선
+ ctx.strokeStyle='#b3261e';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(tx-115,ty-14);ctx.bezierCurveTo(tx-145,ty-55,tx-195,SY-30,tx-185,SY);ctx.stroke();
+ ctx.strokeStyle='#181a1d';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(tx+115,ty+14);ctx.bezierCurveTo(tx+130,ty+55,tx-160,SY+5,tx-175,SY);ctx.stroke();
+ // 방전관 유리 본체 (모세관 형태)
+ const glowCol=isSun?[255,248,232]:(isAbs?[255,246,225]:sd.c);
+ const pulse=.88+.12*Math.sin(t*38);
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ drawSoft(tx,ty,115,glowCol,.26*pulse);
+ drawSoft(tx,ty,58,glowCol,.42*pulse);
+ ctx.restore();
+ // 방전관 외형
+ ctx.fillStyle='rgba(200,225,242,.14)';
+ ctx.beginPath();ctx.roundRect(tx-110,ty-18,32,36,8);ctx.roundRect(tx+78,ty-18,32,36,8);ctx.rect(tx-80,ty-6,160,12);ctx.fill();
+ // 내부 플라즈마 발광 코어
+ const pg=ctx.createLinearGradient(0,ty-6,0,ty+6);
+ pg.addColorStop(0,rgba(glowCol,.2));pg.addColorStop(.5,'rgba(255,255,255,.95)');pg.addColorStop(1,rgba(glowCol,.2));
+ ctx.fillStyle=pg;ctx.fillRect(tx-82,ty-4.5,164,9);
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ ctx.fillStyle=rgba(glowCol,.75*pulse);ctx.fillRect(tx-84,ty-7,168,14);
+ ctx.restore();
+ // 유리 하이라이트
+ ctx.strokeStyle='rgba(255,255,255,.65)';ctx.lineWidth=1.6;
+ ctx.beginPath();ctx.roundRect(tx-110,ty-18,32,36,8);ctx.stroke();
+ ctx.beginPath();ctx.roundRect(tx+78,ty-18,32,36,8);ctx.stroke();
+ ctx.beginPath();ctx.moveTo(tx-78,ty-6);ctx.lineTo(tx+78,ty-6);ctx.moveTo(tx-78,ty+6);ctx.lineTo(tx+78,ty+6);ctx.stroke();
+ ctx.fillStyle='rgba(255,255,255,.85)';ctx.font='bold 11px system-ui';ctx.textAlign='center';
+ ctx.fillText(isSun?'백색광 광원 (연속 광원)':`${sp.el} 기체 방전관 (5,000 V)`,tx,ty-30);
+
+ // 분광기 (프리즘 / 회절격자 광학 경로)
+ const px=435,py=ty;
+ ctx.save();ctx.globalCompositeOperation='lighter';
+ // 입사 광선
+ const beam=ctx.createLinearGradient(tx+110,0,px,0);
+ beam.addColorStop(0,rgba(glowCol,.55));beam.addColorStop(1,rgba(glowCol,.28));
+ ctx.fillStyle=beam;ctx.fillRect(tx+110,py-3,px-tx-110,6);
+ // 프리즘 분산 광선
+ const specStops=[[380,'#3b0088'],[430,'#2200ff'],[470,'#0088ff'],[500,'#00e5d0'],[535,'#10e840'],[580,'#ffee00'],[615,'#ff7700'],[670,'#ff1100'],[780,'#550000']];
+ const fan=ctx.createLinearGradient(0,py-48,0,py+48);
+ specStops.forEach(([nm,c])=>fan.addColorStop((nm-380)/400,c));
+ ctx.globalAlpha=.32;ctx.fillStyle=fan;
+ ctx.beginPath();ctx.moveTo(px+16,py-2);ctx.lineTo(525,py-62);ctx.lineTo(525,py+62);ctx.lineTo(px+16,py+2);ctx.closePath();ctx.fill();
+ ctx.restore();
+ // 유리 삼각 프리즘
+ ctx.fillStyle='rgba(195,230,248,.22)';ctx.strokeStyle='rgba(255,255,255,.78)';ctx.lineWidth=1.8;
+ ctx.beginPath();ctx.moveTo(px,py-28);ctx.lineTo(px+30,py+22);ctx.lineTo(px-30,py+22);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.fillStyle='rgba(255,255,255,.55)';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText('분광 프리즘',px,py+36);
+
+ // 대형 고해상도 스펙트럼 관측창 (우측)
+ const sx=540,sw=380,sy=96,sh=128;
+ ctx.fillStyle='rgba(8,9,11,.92)';ctx.beginPath();ctx.roundRect(sx-16,sy-38,sw+32,sh+84,10);ctx.fill();
+ ctx.strokeStyle='#42484f';ctx.lineWidth=1.2;ctx.stroke();
+
+ const sg=ctx.createLinearGradient(sx,0,sx+sw,0);
+ specStops.forEach(([nm,c])=>sg.addColorStop((nm-380)/400,c));
+
+ if(isSun){
+  ctx.fillStyle=sg;ctx.fillRect(sx,sy,sw,sh);
+  // 프라운호퍼선(미세 암선) 힌트
+  ctx.fillStyle='rgba(0,0,0,.38)';
+  [393.4,396.8,430.8,486.1,518.4,589.0,589.6,656.3,686.7].forEach(nm=>{
+   const x=wlX(nm,sx,sw);ctx.fillRect(x-.7,sy,1.4,sh);
+  });
+ }else if(isAbs){
+  ctx.fillStyle=sg;ctx.fillRect(sx,sy,sw,sh);
+  sd.lines.forEach(nm=>{
+   const x=wlX(nm,sx,sw);
+   ctx.fillStyle='#050607';ctx.fillRect(x-2.2,sy,4.4,sh);
+  });
+ }else{
+  ctx.fillStyle='#050608';ctx.fillRect(sx,sy,sw,sh);
+  ctx.save();ctx.beginPath();ctx.rect(sx,sy,sw,sh);ctx.clip();ctx.globalCompositeOperation='lighter';
+  sd.lines.forEach((nm,i)=>{
+   const x=wlX(nm,sx,sw),a=i<2?1:.78;
+   ctx.fillStyle=sg;ctx.globalAlpha=a*.42;ctx.fillRect(x-6,sy,12,sh);
+   ctx.globalAlpha=a;ctx.fillRect(x-2,sy,4,sh);
+   ctx.fillStyle='#fff';ctx.globalAlpha=a*.9;ctx.fillRect(x-.6,sy,1.2,sh);
+  });
+  ctx.restore();ctx.globalAlpha=1;
+ }
+
+ // 파장 눈금 및 주요 방출선 수치 라벨
+ ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=1;ctx.strokeRect(sx,sy,sw,sh);
+ ctx.fillStyle='rgba(255,255,255,.72)';ctx.font='9.5px ui-monospace,monospace';ctx.textAlign='center';ctx.textBaseline='top';
+ for(let nm=400;nm<=750;nm+=50){const x=wlX(nm,sx,sw);ctx.fillRect(x,sy+sh,1,5);ctx.fillText(nm+'nm',x,sy+sh+7)}
+ if(!isSun){
+  ctx.font='9px ui-monospace,monospace';ctx.fillStyle='rgba(245,235,205,.9)';
+  sd.lines.slice(0,5).forEach((nm,idx)=>{
+   const x=wlX(nm,sx,sw);
+   ctx.fillText(nm.toFixed(1),x,sy-13-(idx%2)*10);
+  });
+ }
+ ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle='#e7e4dd';ctx.font='bold 11.5px system-ui';
+ ctx.fillText(isSun?'태양빛 · 연속 스펙트럼 (프라운호퍼 흡수선 포함)':`${sd.n} · ${isAbs?'흡수 스펙트럼':'방출 선 스펙트럼'}`,sx,sy-26);
+ overlay();
+}
+
+/* ---------- 루프 ---------- */
+let lastT=0,hudT=0;
+function frame(ts){const dt=Math.min(.05,(ts-lastT)/1000||0);lastT=ts;resize();update(dt);render();hudT+=dt;if(hudT>.1){hudT=0;hud()}requestAnimationFrame(frame)}
+/* ===================== SAVE ===================== */
+const KEY='chemlab_pr_save_v1';
+let SV={rp:120,disc:{},fl:{},els:[],logs:[],mute:false,ind:''};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&typeof s==='object')SV=Object.assign(SV,s)}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(SV))}catch(e){}}
+let toastT=0;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),2600)}
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const SUBS='₀₁₂₃₄₅₆₇₈₉',plain=s=>s.replace(/[₀-₉]/g,c=>SUBS.indexOf(c)).toLowerCase();
+RX.forEach(rx=>{rx.cond=rx.cond||{};rx.els=new Set(rx.eq.match(/[A-Z][a-z]?/g));rx.key=rx.r.slice().sort().join('+');rx.srch=plain(rx.n+' '+rx.eq+' '+rx.r.map(id=>RG[id][1]).join(' ')+' '+rx.obs+' '+CATS[rx.c])});
+const has=sym=>SV.els.includes(sym), rgLock=id=>{const g=getRG(id);return g[4]&&!has(g[4])?g[4]:null}, rxLock=rx=>{for(const id of rx.r){const l=rgLock(id);if(l)return l}return null};
+function stats(){$('#stRP').textContent=SV.rp;$('#stRx').textContent=Object.keys(SV.disc).length+' / '+RX.length;$('#stEl').textContent=SV.els.length+' / '+RARE.length;$('#stFl').textContent=Object.keys(SV.fl).length+' / '+Object.keys(FLAME).length}
+function condText(rx){const c=rx.cond,a=[];if(c.T)a.push(`가열 ${c.T}°C 이상`);if(c.cat)a.push('촉매 '+c.cat.map(x=>CATNAME[x]).join(' 또는 '));if(c.ig)a.push('점화');if(c.el)a.push('전기분해');if(c.pr)a.push('고압');return a.length?a.join(' · '):'상온'}
+
+/* ===================== 실험대 ===================== */
+const EL_ALIAS={H:'H2',O:'O2',N:'N2',Cl:'Cl2',F:'F2'};
+function normItem(id){
+ if(!isElItem(id))return id;
+ const sym=id.slice(3);
+ if(RG[sym])return sym;
+ if(EL_ALIAS[sym]&&RG[EL_ALIAS[sym]])return EL_ALIAS[sym];
+ return id;
+}
+function itemMatchesReactant(itemId,reqId){
+ if(itemId===reqId)return true;
+ const n=normItem(itemId);
+ if(n===reqId)return true;
+ if(isElItem(itemId)&&itemId.slice(3)===reqId)return true;
+ return false;
+}
+function parseStoich(eq,reactants){
+ // 반응식 좌변에서 각 반응물의 계수를 추출(예: 2H₂ + O₂ -> 2, 1)
+ const lhs=eq.split('→')[0]||eq;
+ const parts=lhs.split('+').map(s=>s.trim());
+ const map={};
+ reactants.forEach(req=>{
+  const disp=getRG(req)[0].replace(/[₀-₉]/g,c=>SUBS.indexOf(c));
+  const rawSym=isElItem(req)?req.slice(3):disp;
+  let found=1;
+  for(const p of parts){
+   const m=p.match(/^(\d+)\s*(.+)$/);
+   const coeff=m?+m[1]:1;
+   const body=(m?m[2]:p).replace(/[₀-₉]/g,c=>SUBS.indexOf(c));
+   if(body.includes(disp)||body.includes(rawSym)||(disp==='H2'&&body.includes('H'))||(disp==='O2'&&body.includes('O'))||(disp==='N2'&&body.includes('N'))||(disp==='Cl2'&&body.includes('Cl'))||(disp==='F2'&&body.includes('F'))){
+    found=coeff;break;
+   }
+  }
+  map[req]=found;
+ });
+ return map;
+}
+function matchRxForSelection(items){
+ if(!items.length)return null;
+ const uniq=[...new Set(items)];
+ // 정확히 반응물 집합과 일치하는 반응 찾기
+ const exact=RX.find(rx=>rx.r.length===uniq.length&&rx.r.every(req=>uniq.some(it=>itemMatchesReactant(it,req))));
+ if(exact)return {rx:exact,mode:'exact'};
+ // 선택한 원소/시약이 2개 이상일 때, 부분집합으로 성립하는 반응 찾기
+ if(uniq.length>=2){
+  const subset=RX.filter(rx=>rx.r.length>=2&&rx.r.length<=uniq.length&&rx.r.every(req=>uniq.some(it=>itemMatchesReactant(it,req))))
+   .sort((a,b)=>b.r.length-a.r.length);
+  if(subset.length)return {rx:subset[0],mode:'subset'};
+ }
+ return null;
+}
+function autoApplyStoich(items){
+ if(items.length<2)return items;
+ const m=matchRxForSelection(items);
+ if(!m)return items;
+ const coeffs=parseStoich(m.rx.eq,m.rx.r);
+ const next=[];
+ m.rx.r.forEach(req=>{
+  const chosen=items.find(it=>itemMatchesReactant(it,req))||req;
+  const cntReq=coeffs[req]||1;
+  for(let k=0;k<cntReq;k++)next.push(chosen);
+ });
+ // 반응식에 포함되지 않은 추가 원소/시약도 뒤에 유지
+ items.forEach(it=>{
+  if(!m.rx.r.some(req=>itemMatchesReactant(it,req)))next.push(it);
+ });
+ return next.slice(0,16);
+}
+function findMatchingRx(items){
+ const m=matchRxForSelection(items);
+ return m?m.rx:null;
+}
+function guessVessel(items){if(!items.length)return 'beaker';const m=findMatchingRx(items);if(m)return m.fx.v;const ks=items.map(id=>getRG(id)[2]);if(ks.every(k=>k==='g'))return 'jar';if(ks.every(k=>k==='s'))return 'crucible';if(S.tg.electro)return 'electro';return 'beaker'}
+function renderSlots(){const el=$('#slots');el.innerHTML=S.items.length?'':'<span class="empty">비어 있음 — 주기율표나 시약 선반에서 시약·원소를 넣거나 도감에서 반응을 고르세요</span>';
+ const m=matchRxForSelection(S.items),coeffs=m?parseStoich(m.rx.eq,m.rx.r):null;
+ const grp=[];
+ S.items.forEach((id,i)=>{const prev=grp[grp.length-1];if(prev&&prev.id===id){prev.count++;prev.indices.push(i)}else grp.push({id,count:1,indices:[i]})});
+ grp.forEach(item=>{
+  const g=getRG(item.id),c=g[3],d=document.createElement('span');d.className='chip';
+  let stoichTag='';
+  if(coeffs){
+   const matchedReq=m.rx.r.find(req=>itemMatchesReactant(item.id,req));
+   if(matchedReq&&coeffs[matchedReq])stoichTag=`<span class="stoich" title="반응식 계수">×${coeffs[matchedReq]}</span>`;
+  }
+  const cntLabel=item.count>1?` <b>${item.count}개</b>`:'';
+  d.innerHTML=`<i style="background:${rgba(c,1)}"></i>${esc(g[0])}${cntLabel}${stoichTag} <span class="note">${esc(g[1])}</span><button title="빼기">✕</button>`;
+  d.onmouseenter=()=>{if(isElItem(item.id)){const e=elOfItem(item.id);if(e){selEl=e.z;renderPT();renderDetail()}}};
+  d.querySelector('button').onclick=(ev)=>{ev.stopPropagation();const remIdx=item.indices[item.indices.length-1];S.items.splice(remIdx,1);S.run=null;S.parts=[];afterItems();renderPT()};
+  el.appendChild(d);
+ });
+ $('#vesselName').textContent=S.mode==='flame'?'분젠 버너 · 니크롬선':S.mode==='spec'?'고전압 기체 방전관 · 프리즘 분광기':VNAME[S.run?S.run.fx.v:S.previewV]}
+function afterItems(){S.previewV=guessVessel(S.items);renderSlots();setCaption()}
+function addItem(id,free){AU.tick();const g=getRG(id);if(!free){const l=rgLock(id);if(l){toast(`🔒 ${g[1]}: 추출기에서 ${l} 원소를 얻으면 해금됩니다`);return}}if(S.items.length>=16){toast('반응기에는 최대 16개까지 담을 수 있습니다');return}
+ S.items.push(id);
+ const beforeLen=S.items.length;
+ if(S.items.length>=2){
+  const prevKey=S.items.join('|');
+  const adjusted=autoApplyStoich(S.items);
+  if(adjusted.join('|')!==prevKey){
+   S.items=adjusted;
+   const m=matchRxForSelection(S.items);
+   if(m){
+    const coeffs=parseStoich(m.rx.eq,m.rx.r);
+    const summary=m.rx.r.map(req=>`${getRG(req)[0]} ×${coeffs[req]||1}`).join(', ');
+    toast(`⚖️ 「${m.rx.n}」 반응식에 맞춰 수량을 자동 세팅했습니다 (${summary})`);
+   }
+  }
+ }
+ S.run=null;S.parts=[];S.selRx=null;markSel();afterItems();renderPT();AU.clink()}
+function syncCtl(){$('#temp').value=S.temp;$('#tempVal').textContent=S.temp+' °C';$('#cat').value=S.cat;$('#ind').value=S.ind;$$('.tg').forEach(b=>b.classList.toggle('on',S.tg[b.dataset.k]))}
+function loadRx(rx,auto){const l=rxLock(rx);if(l){toast(`🔒 이 반응은 ${l} 원소가 필요합니다. 추출기에서 얻어 보세요`);return false}
+ setMode('rx');S.items=rx.r.slice();S.temp=rx.cond.T?Math.min(1200,rx.cond.T+(rx.cond.Tmax?50:50)):25;S.cat=rx.cond.cat?rx.cond.cat[0]:'';S.tg.ignite=!!rx.cond.ig;S.tg.electro=!!rx.cond.el;S.tg.press=!!rx.cond.pr;S.tg.collect=!!rx.g&&!rx.fx.col&&!rx.fx.foam&&['flask','tube'].includes(rx.fx.v);
+ S.run=null;S.parts=[];S.selRx=rx.id;syncCtl();afterItems();markSel();renderPT();$('#demoBtn').hidden=true;
+ $('#result').innerHTML=`<span class="badge b-info">세팅 완료</span><b>${esc(rx.n)}</b><div class="eqbig">${esc(rx.eq)}</div><div class="obs">조건: ${esc(condText(rx))} · 「▶ 실험 시작」을 누르면 시연됩니다.</div>`;
+ if(auto)run();return true}
+let lastCfg=null;
+function showRx(rx,first){const h=rx.h==='exo'?'<span class="badge b-exo">발열</span>':rx.h==='endo'?'<span class="badge b-endo">흡열</span>':'<span class="badge b-info">열 출입 작음</span>';
+ $('#result').innerHTML=`<span class="badge b-ok">반응 성립</span>${h}<span class="badge b-info">${esc(CATS[rx.c])}</span><b>${esc(rx.n)}</b><div class="eqbig">${esc(rx.eq)}</div><div class="obs"><b>관찰</b> · ${esc(rx.obs)}</div><div class="obs"><b>조건</b> · ${esc(condText(rx))}${rx.g?' · <b>발생 기체</b> '+rx.g.map(g=>`${g} (${esc(GASINFO[g]||'')})`).join(', '):''}</div><div class="exp">${esc(rx.exp)}</div>`}
+function fail(kind,title,msg){const cls={none:'b-info',cond:'b-warn',heat:'b-bad'}[kind],lab={none:'무반응',cond:'조건 부족',heat:'과열 경고'}[kind];$('#result').innerHTML=`<span class="badge ${cls}">${lab}</span><b>${esc(title)}</b><div class="obs" style="margin-top:6px">${msg}</div>`;kind==='none'?0:AU.warn()}
+function logRun(res,rx){SV.logs.unshift({t:Date.now(),items:S.items.slice(),temp:S.temp,cat:S.cat,ig:S.tg.ignite,el:S.tg.electro,pr:S.tg.press,res,rx:rx?rx.id:null});SV.logs.length=Math.min(SV.logs.length,60);save();renderLogs()}
+function inertFx(){const liq=S.items.filter(id=>['aq','l'].includes(getRG(id)[2])),sol=S.items.filter(id=>getRG(id)[2]==='s'),v=guessVessel(S.items),fx={v:v==='electro'?'beaker':v,dur:3,gasIn:true};
+ if(liq.length){let m=[0,0,0,0];liq.forEach(id=>{const c=getRG(id)[3];m=m.map((x,i)=>x+c[i]/liq.length)});fx.liq=[getRG(liq[0])[3],m]}
+ if(sol.length){let sm=[0,0,0];sol.forEach(id=>{const c=getRG(id)[3];sm=sm.map((x,i)=>x+c[i]/sol.length)});fx.sol={k:fx.liq?'gran':'pile',c:sm}}if(fx.v==='crucible'&&fx.liq)fx.v='beaker';if(fx.v==='jar'&&fx.liq)fx.v='beaker';return fx}
+function buildMixHint(items){
+ const syms=items.map(id=>isElItem(id)?id.slice(3):getRG(id)[0].replace(/[₀-₉]/g,''));
+ const elsObj=syms.map(s=>ELS.find(e=>e.sym===s)).filter(Boolean);
+ const hints=[];
+ if(syms.includes('Cu')&&syms.includes('Zn'))hints.push('구리(Cu)와 아연(Zn)을 함께 녹이면 <b>황동(Brass)</b> 합금이 됩니다.');
+ if(syms.includes('Cu')&&syms.includes('Sn'))hints.push('구리(Cu)와 주석(Sn)을 함께 녹이면 <b>청동(Bronze)</b> 합금이 됩니다.');
+ if(syms.includes('Fe')&&syms.includes('C'))hints.push('철(Fe)과 탄소(C)의 비율에 따라 <b>탄소강·주철</b> 등 합금 성질이 달라집니다.');
+ if(syms.includes('H')&&syms.includes('O'))hints.push('수소(H)와 산소(O)는 <b>🔥 점화</b> 조건에서 반응해 물(H₂O)을 생성합니다.');
+ if(syms.includes('Na')&&syms.includes('H2O'))hints.push('나트륨(Na)과 물(H₂O)은 격렬하게 반응해 수소 기체와 수산화 나트륨을 만듭니다.');
+ if(elsObj.length>=2){
+  const cats=[...new Set(elsObj.map(e=>ECAT[e.cat]||e.cat))];
+  hints.push(`선택한 원소 분류: <b>${cats.join(' · ')}</b> (${elsObj.map(e=>`${e.sym} [${estate(e.z)}]`).join(', ')})`);
+ }
+ return hints.length?`<div class="exp" style="margin-top:6px">💡 ${hints.join('<br>💡 ')}</div>`:'';
+}
+function run(){AU.resume();$('#demoBtn').hidden=true;if(S.mode!=='rx')return;
+ if(!S.items.length){toast('먼저 반응기에 시약을 넣어 주세요');return}
+ const rx=findMatchingRx(S.items),T=S.temp;
+ if(!rx){const sub=RX.find(x=>S.items.every(id=>x.r.includes(id))&&!rxLock(x)),sup=RX.find(x=>x.r.every(id=>S.items.includes(id)));
+  let msg='이 조합에서는 눈에 띄는 화학 변화가 일어나지 않습니다. 물질이 단순히 섞이거나 그대로 남습니다.';
+  if(sup)msg='시약이 너무 많이 섞여 관찰할 수 있는 반응이 뚜렷하지 않습니다. 반응에 필요 없는 시약을 빼 보세요.';else if(sub)msg+=`<br>힌트: 넣은 시약은 다른 물질(${sub.r.length-S.items.length}종 추가)과 만나면 반응할 수 있습니다. 도감의 「${esc(sub.n)}」 항목을 참고해 보세요.`;
+  msg+=buildMixHint(S.items);
+  fail('none',S.items.map(id=>getRG(id)[0]).join(' + '),msg);logRun('none');lastCfg={rx:null,fx:inertFx(),items:S.items,inert:true};beginRun(lastCfg);renderSlots();setCaption();return}
+ const c=rx.cond,need=[];
+ if(c.ig&&!S.tg.ignite)need.push('점화원이 필요합니다 (🔥 점화)');
+ if(c.el&&!S.tg.electro)need.push('전류를 흘려야 합니다 (⚡ 전기분해)');
+ if(c.cat&&!c.cat.includes(S.cat))need.push(`촉매가 필요합니다 (${c.cat.map(x=>CATNAME[x]).join(' 또는 ')})`);
+ if(c.T&&T<c.T)need.push(`온도가 부족합니다 (약 ${c.T}°C 이상의 고온 필요, 현재 ${T}°C)`);
+ if(c.pr&&!S.tg.press)need.push('높은 압력이 필요합니다 (⏲ 고압)');
+ const glass=!['crucible','reactor'].includes(rx.fx.v);
+ if(need.length){fail('cond',rx.r.map(id=>getRG(id)[0]).join(' + '),'시약 조합은 맞지만 반응이 시작되지 않습니다.<br>• '+need.join('<br>• '));logRun('cond',rx);S.run=null;return}
+ if(c.Tmax&&T>c.Tmax){fail('heat',rx.n,`온도가 너무 높습니다(${T}°C). 발열 반응이라 고온에서는 평형이 역반응 쪽으로 이동해 생성물이 거의 얻어지지 않습니다. ${c.T}~${c.Tmax}°C 범위로 낮춰 주세요.`);logRun('heat',rx);S.run=null;return}
+ if(rx.fx.liq&&!rx.fx.solidMix&&!rx.fx.liq0){if(T>100){fail('heat',rx.n,`수용액이 끓는점(100°C)을 넘어 끓어 넘칩니다(설정 ${T}°C). 100°C 이하로 낮춰 주세요.`);logRun('heat',rx);S.run=null;return}
+  if(T<0){fail('cond',rx.n,'용액이 얼어 이온이 이동하지 못하므로 반응이 진행되지 않습니다. 온도를 0°C 이상으로 올려 주세요.');logRun('cond',rx);S.run=null;return}}
+ if(glass&&T>650){fail('heat',rx.n,`유리 기구는 약 600~800°C에서 물러집니다(설정 ${T}°C). 온도를 낮춰 주세요.`);logRun('heat',rx);S.run=null;return}
+ showRx(rx);logRun('ok',rx);lastCfg={rx,fx:rx.fx,items:rx.r};beginRun(lastCfg);S.selRx=rx.id;markSel();renderSlots();setCaption()}
+function onRunDone(r){if(!r.rx){return}const id=r.rx.id,first=!SV.disc[id];SV.disc[id]=(SV.disc[id]||0)+1;const gain=first?30:3;SV.rp+=gain;save();stats();renderCat();AU.chime();toast(first?`새 반응 발견! 도감에 기록되었습니다 (+${gain} RP)`:`실험 완료 (+${gain} RP)`)}
+function setCaption(){const r=S.run,st=$('#capStep'),eq=$('#capEq');if(S.mode==='flame'){const f=S.fl.sample?FLAME[S.fl.sample]:null;st.textContent=f?`불꽃 반응 · ${f.n} (${f.salt})`:'불꽃 반응 · 시료를 선택하세요';eq.textContent=f?`${S.fl.cobalt?'코발트 유리 너머: '+f.coName:f.name} · 주 방출선 ${f.lines[0]} nm`:'';return}
+ if(S.mode==='spec'){if(S.spec.kind==='sun'){st.textContent='분광 실험 · 태양빛 연속 스펙트럼';eq.textContent='380 ~ 780 nm 연속 파장 · 프라운호퍼 흡수선';return}const sd=SPEC_DATA[S.spec.el]||SPEC_DATA.H;st.textContent=`분광 실험 · ${sd.n} (${S.spec.kind==='abs'?'흡수':'방출'} 스펙트럼)`;eq.textContent='주요 파장: '+sd.lines.slice(0,5).map(x=>x+' nm').join(' · ');return}
+ if(!r){st.textContent=S.items.length?'준비 완료 · 조건을 맞추고 실험을 시작하세요':'';eq.textContent='';return}
+ if(r.phase==='intro'){const i=Math.max(0,Math.min(r.items.length-1,r.seg)),id=r.items[i];st.textContent=`${i+1}단계 · ${i===0?'시약 준비':'시약 투입'} — ${getRG(id)[1]} ${getRG(id)[0]}`;eq.textContent=''}
+ else if(r.phase==='react'){st.textContent=`${r.items.length+1}단계 · ${r.inert?'혼합 관찰':'반응 진행'} ${Math.round(r.p*100)}%${r.paused?' (일시정지)':''}`;eq.textContent=r.rx?r.rx.eq:'변화 없음'}
+ else{st.textContent=`${r.items.length+2}단계 · 관찰 결과`;eq.textContent=r.rx?r.rx.eq:'무반응'}}
+function hud(){const r=S.run;$('#hT').textContent=(S.dispT>1300?'>1300':S.dispT.toFixed(1))+' °C';
+ const ph=S.mode==='rx'?phNow(r):null;$('#hPH').textContent=ph===null?'—':ph.toFixed(1);
+ $('#hGas').textContent=S.mode==='rx'&&S.tg.collect?(r&&r.rx&&r.rx.g?r.rx.g.join(' · ')+' '+Math.round(ease(r.p)*100)+' mL':'대기 중'):'—';
+ if(r&&r.phase==='react')setCaption()}
+
+/* ===================== 도감 / 선반 / 기록 ===================== */
+let rxFilter='all';
+function renderCat(){const q=plain($('#search').value.trim()),list=$('#rxList');list.innerHTML='';let n=0;
+ RX.forEach(rx=>{if(rxFilter!=='all'&&rx.c!==rxFilter)return;if(q&&!rx.srch.includes(q))return;n++;const l=rxLock(rx),d=document.createElement('div');d.className='rx'+(SV.disc[rx.id]?'':' undisc')+(l?' locked':'')+(S.selRx===rx.id?' sel':'');d.dataset.id=rx.id;
+  d.innerHTML=`<span class="nm">${l?'🔒 ':''}${esc(rx.n)}</span><span class="tg">${CATS[rx.c]} · ${rx.h==='exo'?'발열':rx.h==='endo'?'흡열':'—'}${l?' · '+l+' 필요':''}</span><span class="e">${esc(rx.eq)}</span>`;
+  d.onclick=()=>{AU.resume();AU.tick();loadRx(rx)};d.ondblclick=()=>loadRx(rx,true);list.appendChild(d)});
+ $('#catCount').textContent=`${n}종 표시 · 전체 ${RX.length}종`;if(!n)list.innerHTML='<div class="empty" style="padding:10px">검색 결과가 없습니다.</div>'}
+function markSel(){$$('.rx').forEach(d=>d.classList.toggle('sel',d.dataset.id===S.selRx))}
+function renderShelf(){const p=$('#pane-shelf');p.innerHTML='<div class="note" style="margin-bottom:6px">시약을 눌러 반응기에 넣고, 온도·촉매·점화 등 조건을 정한 뒤 「▶ 실험 시작」을 누르세요.</div>';
+ [['수용액 · 액체',['aq','l']],['고체',['s']],['기체',['g']]].forEach(([nm,ks])=>{const g=document.createElement('div');g.className='shelfgrp';g.innerHTML=`<h4>${nm}</h4>`;const s=document.createElement('div');s.className='shelf';
+  Object.keys(RG).filter(id=>ks.includes(RG[id][2])).forEach(id=>{const b=document.createElement('button'),l=rgLock(id);b.className=l?'lk':'';b.title=RG[id][1]+(l?` (🔒 ${l} 필요)`:'');b.innerHTML=`<i style="background:${rgba(RG[id][3],1)}"></i>${l?'🔒 ':''}${esc(RG[id][0])}`;b.onclick=()=>{AU.resume();addItem(id)};s.appendChild(b)});g.appendChild(s);p.appendChild(g)})}
+function renderLogs(){const p=$('#pane-log');if(!SV.logs.length){p.innerHTML='<div class="empty">아직 기록이 없습니다. 직접 실험한 조합과 조건이 여기에 자동으로 저장됩니다.</div>';return}p.innerHTML='<div class="note" style="margin-bottom:4px">기록을 누르면 같은 시약과 조건이 다시 세팅됩니다.</div>';
+ SV.logs.forEach(L=>{if(!L.items.every(id=>RG[id]||isElItem(id)))return;const d=document.createElement('div');d.className='log';const b={ok:['b-ok','반응 성립'],none:['b-info','무반응'],cond:['b-warn','조건 부족'],heat:['b-bad','과열']}[L.res]||['b-info',''],dt=new Date(L.t);
+  d.innerHTML=`<time>${dt.getMonth()+1}/${dt.getDate()} ${String(dt.getHours()).padStart(2,'0')}:${String(dt.getMinutes()).padStart(2,'0')}</time><span class="badge ${b[0]}">${b[1]}</span>${L.items.map(id=>esc(getRG(id)[0])).join(' + ')} <span class="note">· ${L.temp}°C${L.cat?' · '+CATNAME[L.cat]:''}${L.ig?' · 점화':''}${L.el?' · 전기분해':''}${L.pr?' · 고압':''}</span>`;
+  d.onclick=()=>{if(L.items.some(rgLock)){toast('잠긴 시약이 포함된 기록입니다');return}setMode('rx');S.items=L.items.slice();S.temp=L.temp;S.cat=L.cat||'';S.tg.ignite=!!L.ig;S.tg.electro=!!L.el;S.tg.press=!!L.pr;S.run=null;S.parts=[];S.selRx=null;syncCtl();afterItems();markSel();AU.tick()};p.appendChild(d)})}
+
+/* ===================== 주기율표 ===================== */
+function ecat(z){if([3,11,19,37,55,87].includes(z))return 'alkali';if([4,12,20,38,56,88].includes(z))return 'alkaline';if([5,14,32,33,51,52].includes(z))return 'metalloid';if([1,6,7,8,15,16,34].includes(z))return 'nonmetal';if([9,17,35,53,85,117].includes(z))return 'halogen';if([2,10,18,36,54,86,118].includes(z))return 'noble';if(z>=57&&z<=71)return 'lanth';if(z>=89&&z<=103)return 'act';if([13,31,49,50,81,82,83,84,113,114,115,116].includes(z))return 'post';return 'transition'}
+function epos(z){if(z===1)return[1,1];if(z===2)return[1,18];if(z<=4)return[2,z-2];if(z<=10)return[2,z+8];if(z<=12)return[3,z-10];if(z<=18)return[3,z];if(z<=36)return[4,z-18];if(z<=54)return[5,z-36];if(z<=56)return[6,z-54];if(z<=71)return[9,z-54];if(z<=86)return[6,z-68];if(z<=88)return[7,z-86];if(z<=103)return[10,z-86];return[7,z-100]}
+const estate=z=>[1,2,7,8,9,10,17,18,36,54,86].includes(z)?'기체':[35,80].includes(z)?'액체':z>=100?'고체 (예측)':'고체';
+const radio=z=>z===43||z===61||z>=84;
+const ORD=['1s','2s','2p','3s','3p','4s','3d','4p','5s','4d','5p','6s','4f','5d','6p','7s','5f','6d','7p'],CAP={s:2,p:6,d:10,f:14};
+const EXC={24:['4s','3d',1],29:['4s','3d',1],41:['5s','4d',1],42:['5s','4d',1],44:['5s','4d',1],45:['5s','4d',1],46:['5s','4d',2],47:['5s','4d',1],57:['4f','5d',1],58:['4f','5d',1],64:['4f','5d',1],78:['6s','5d',1],79:['6s','5d',1],89:['5f','6d',1],90:['5f','6d',2],91:['5f','6d',1],92:['5f','6d',1],93:['5f','6d',1],96:['5f','6d',1],103:['6d','7p',1]};
+function econf(z){const o={};let n=z;for(const s of ORD){const k=Math.min(n,CAP[s[1]]);if(k>0)o[s]=k;n-=k;if(n<=0)break}const e=EXC[z];if(e){o[e[0]]-=e[2];o[e[1]]=(o[e[1]]||0)+e[2];if(!o[e[0]])delete o[e[0]]}
+ const shells=[];Object.keys(o).forEach(s=>{const i=+s[0]-1;shells[i]=(shells[i]||0)+o[s]});
+ const cores=[[86,'Rn'],[54,'Xe'],[36,'Kr'],[18,'Ar'],[10,'Ne'],[2,'He']];let core=null;for(const [cz,cs] of cores)if(z>cz){core=[cz,cs];break}
+ const sup=n=>String(n).split('').map(d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d]).join(''),keys=Object.keys(o).sort((a,b)=>a[0]-b[0]||'spdf'.indexOf(a[1])-'spdf'.indexOf(b[1]));
+ let str;if(core){const co=econfRaw(core[0]);str='['+core[1]+'] '+keys.filter(k=>!(co[k]&&co[k]===o[k])).map(k=>k+sup(o[k])).join(' ')}else str=keys.map(k=>k+sup(o[k])).join(' ');
+ return {shells:Array.from(shells,x=>x||0),str}}
+function econfRaw(z){const o={};let n=z;for(const s of ORD){const k=Math.min(n,CAP[s[1]]);if(k>0)o[s]=k;n-=k;if(n<=0)break}return o}
+let ptFilter='all',selEl=1,ptZoom=1;
+const PTF=[['all','전체'],['metal','금속'],['nonmetalAll','비금속'],['metalloid','준금속'],['alkali','알칼리 금속'],['alkaline','알칼리 토금속'],['transition','전이 금속'],['halogen','할로젠'],['noble','비활성 기체'],['lanth','란타넘족'],['act','악티늄족'],['radio','방사성'],['rare','희귀(추출 대상)'],['flame','불꽃 반응']];
+function ptMatch(e){const c=e.cat;switch(ptFilter){case 'all':return true;case 'metal':return ['alkali','alkaline','transition','post','lanth','act'].includes(c);case 'nonmetalAll':return ['nonmetal','halogen','noble'].includes(c);case 'radio':return radio(e.z);case 'rare':return RARE.includes(e.sym);case 'flame':return !!FLAME[e.sym];default:return c===ptFilter}}
+function setPtZoom(z){
+ ptZoom=clamp(Math.round(z*100)/100,0.8,2.6);
+ const pt=$('#ptable');
+ pt.style.width=(ptZoom*100)+'%';
+ pt.style.fontSize=(ptZoom)+'em';
+ $('#ptZoomVal').textContent=Math.round(ptZoom*100)+'%';
+}
+function renderPT(){const g=$('#ptable');g.innerHTML='';
+ const mixCounts={};S.items.forEach(id=>{if(isElItem(id)){const sym=id.slice(3);mixCounts[sym]=(mixCounts[sym]||0)+1}});
+ ELS.forEach(e=>{e.cat=e.cat||ecat(e.z);const [row,col]=epos(e.z),d=document.createElement('div'),rare=RARE.includes(e.sym),cntIn=mixCounts[e.sym]||0;
+  d.className=`el c-${e.cat}`+(ptMatch(e)?'':' dim')+(rare&&!has(e.sym)?' lock':'')+(rare&&has(e.sym)?' got':'')+(selEl===e.z?' sel':'')+(cntIn?' in-mix':'');d.style.gridRow=row;d.style.gridColumn=col;d.title=`${e.z} ${e.ko} (${e.en}) — 클릭 시 반응기에 추가`;
+  d.innerHTML=`<span class="z">${e.z}</span>${cntIn?`<span class="cnt">${cntIn}</span>`:''}<span class="s">${e.sym}</span><span class="k">${e.ko.replace(/\(.*\)/,'')}</span>`;
+  d.onclick=(ev)=>{AU.resume();AU.tick();selEl=e.z;renderPT();renderDetail();openElModal(e.z)};
+  g.appendChild(d)});
+ [[6,'57–71'],[7,'89–103']].forEach(([r,t])=>{const d=document.createElement('div');d.className='el';d.style.cssText=`grid-row:${r};grid-column:3;background:#2a2d31;color:#888;cursor:default;display:flex;align-items:center;justify-content:center;font-size:8px`;d.textContent=t;g.appendChild(d)});
+ const gap=document.createElement('div');gap.className='gap';gap.style.gridRow=8;g.appendChild(gap)}
+
+function buildElementCardHTML(z, inModal){
+ const e=ELS[z-1],cf=econf(e.z),fl=FLAME[e.sym],sp=SPEC_DATA[e.sym],rare=RARE.includes(e.sym),[row,col]=epos(e.z),period=row>7?row-3:row,group=row>7?'—':col;
+ const rel=RX.filter(rx=>rx.els.has(e.sym));
+ const note=ENOTE[e.sym]||{alkali:'물과 격렬히 반응하는 무른 금속.',alkaline:'반응성이 큰 은백색 금속.',transition:'여러 산화수를 가지며 색을 띠는 화합물과 착이온을 만드는 금속.',post:'전이 금속보다 무르고 녹는점이 낮은 금속.',metalloid:'금속과 비금속의 중간 성질을 가진 원소.',nonmetal:'전자를 얻거나 공유해 화합물을 만드는 비금속.',halogen:'전자 1개를 얻어 −1가 음이온이 되기 쉬운 반응성 큰 비금속.',noble:'최외각 전자껍질이 채워져 반응성이 매우 낮은 기체.',lanth:'성질이 서로 비슷한 희토류 금속. 자석·형광체·레이저에 사용.',act:'모두 방사성인 금속 원소.'}[e.cat]+(e.z>=104?' 입자 가속기에서 몇 개의 원자만 합성된 초중원소로, 화학적 성질은 대부분 예측값입니다.':'');
+ const head=`<div class="dname"><span style="font-size:13px;color:var(--mute);margin-right:6px">No.${e.z}</span>${e.sym} · ${esc(e.ko)}<small>${e.en}</small></div>
+ <dl class="dgrid"><dt>분류</dt><dd>${ECAT[e.cat]}${radio(e.z)?' · 방사성':''}${rare?' · 희귀('+TIERN[TIER[e.sym]]+') '+(has(e.sym)?'✔ 획득':'🔒 미획득'):''}</dd>
+ <dt>주기 / 족</dt><dd>${period}주기 / ${group}${group==='—'?'':'족'}</dd><dt>원자량</dt><dd>${e.mass}</dd><dt>상온 상태</dt><dd>${estate(e.z)}</dd>
+ <dt>전자 배치</dt><dd>${cf.str} <span class="note">(${cf.shells.join(' · ')})</span></dd>
+ <dt>불꽃·스펙트럼</dt><dd>${fl?`<span class="swatch" style="background:${rgba(fl.c,1)}"></span>불꽃: ${fl.name}`:(sp?'고유 방출 스펙트럼 보유':'특징적 불꽃색 없음')}</dd>
+ <dt>원소 설명</dt><dd style="color:#dad6ce">${esc(note)}</dd></dl>`;
+ return {e,cf,fl,sp,rare,rel,head};
+}
+function openElModal(z){
+ const {e,cf,fl,sp,rare,rel,head}=buildElementCardHTML(z,true);
+ $('#elModalTitle').innerHTML=`<span>원자번호 ${e.z} · ${esc(e.ko)} (${e.sym})</span>`;
+ const box=$('#elModalInfo');
+ box.innerHTML=head+`<div class="links" id="modalQuickBtns"></div><div style="margin-top:10px;font-weight:600;font-size:12.5px;color:var(--accent)">🧪 이 원소로 바로 진행할 수 있는 실험 (${rel.length}종)</div><div class="exp-pick-list" id="modalExpList"></div>`;
+ const qb=$('#modalQuickBtns');
+ const addB=document.createElement('button');addB.className='primary';addB.textContent=`➕ ${e.sym} 반응기에 직접 넣기`;
+ addB.onclick=()=>{AU.resume();closeElModal();if(S.mode!=='rx')setMode('rx');addItem(elItemId(e.sym),true);$('.bench').scrollIntoView({behavior:'smooth',block:'start'})};
+ qb.appendChild(addB);
+ if(sp){
+  const sb=document.createElement('button');sb.textContent='🌈 스펙트럼 실험 바로가기';
+  sb.onclick=()=>{AU.resume();closeElModal();setMode('spec');pickSpec(e.sym);$('.bench').scrollIntoView({behavior:'smooth',block:'start'})};
+  qb.appendChild(sb);
+ }
+ if(fl){
+  const fb=document.createElement('button');fb.textContent='🔥 불꽃 반응 실험 바로가기';
+  fb.onclick=()=>{AU.resume();closeElModal();setMode('flame');pickFlame(e.sym);$('.bench').scrollIntoView({behavior:'smooth',block:'start'})};
+  qb.appendChild(fb);
+ }
+ const list=$('#modalExpList');
+ if(rel.length){
+  rel.forEach(rx=>{
+   const lk=rxLock(rx);
+   const item=document.createElement('button');item.className='exp-pick';
+   item.innerHTML=`<div class="ep-main"><div class="ep-title">${lk?'🔒 ':''}${esc(rx.n)} <span class="note">· ${CATS[rx.c]}</span></div><div class="ep-eq">${esc(rx.eq)}</div></div><span class="ep-go">${lk?lk+' 필요':'바로 실험 →'}</span>`;
+   item.onclick=()=>{AU.resume();if(loadRx(rx,true)){closeElModal();$('.bench').scrollIntoView({behavior:'smooth',block:'start'})}};
+   list.appendChild(item);
+  });
+ }else{
+  list.innerHTML=`<div class="note" style="padding:6px 0">${sp||fl?'등록된 화학 반응식은 없지만 위의 스펙트럼·불꽃 실험을 바로 실행하거나 반응기에 직접 넣어 조합해 볼 수 있습니다.':'등록된 화학 반응식이 없습니다. 「반응기에 직접 넣기」를 눌러 다른 원소와 자유롭게 섞어 보세요.'}</div>`;
+ }
+ bohrShells=cf.shells;
+ $('#elModal').hidden=false;
+}
+function closeElModal(){$('#elModal').hidden=true}
+
+function renderDetail(){
+ const {e,cf,fl,sp,rare,rel,head}=buildElementCardHTML(selEl,false);
+ $('#dinfo').innerHTML=head+`<div class="links" id="dlinks"></div>`;
+ const L=$('#dlinks');
+ const addB=document.createElement('button');addB.className='primary';addB.textContent=`➕ ${e.sym} 반응기에 넣기`;addB.onclick=()=>{AU.resume();if(S.mode!=='rx')setMode('rx');addItem(elItemId(e.sym),true);$('.bench').scrollIntoView({behavior:'smooth',block:'start'})};L.appendChild(addB);
+ if(sp){const b=document.createElement('button');b.textContent='🌈 스펙트럼 보기';b.onclick=()=>{AU.resume();setMode('spec');pickSpec(e.sym);$('.bench').scrollIntoView({behavior:'smooth',block:'start'})};L.appendChild(b)}
+ if(fl){const b=document.createElement('button');b.textContent='🔥 불꽃 반응 보기';b.onclick=()=>{AU.resume();setMode('flame');pickFlame(e.sym);$('.bench').scrollIntoView({behavior:'smooth',block:'start'})};L.appendChild(b)}
+ rel.slice(0,6).forEach(rx=>{const b=document.createElement('button');b.textContent='🧪 '+rx.n;b.onclick=()=>{AU.resume();if(loadRx(rx,true))$('.bench').scrollIntoView({behavior:'smooth',block:'start'})};L.appendChild(b)});
+ bohrShells=cf.shells;
+}
+let bohrShells=[1];const bcv=$('#bohr'),bctx=bcv.getContext('2d');
+function drawBohrTo(g,w,t){const c=w/2,e=ELS[selEl-1];g.clearRect(0,0,w,w);const n=bohrShells.length,r0=w*.09,dr=(c-r0-10)/Math.max(n,3);
+ const gr=g.createRadialGradient(c-5,c-5,2,c,c,w*.065);gr.addColorStop(0,'#f0c98a');gr.addColorStop(1,'#8a5a2a');g.fillStyle=gr;g.beginPath();g.arc(c,c,w*.06,0,7);g.fill();g.fillStyle='#1a1208';g.font=`bold ${Math.round(w*.05)}px system-ui`;g.textAlign='center';g.textBaseline='middle';g.fillText(e.sym,c,c+1);
+ bohrShells.forEach((cnt,i)=>{const rad=r0+dr*(i+1);g.strokeStyle='rgba(255,255,255,.16)';g.lineWidth=1;g.beginPath();g.arc(c,c,rad,0,7);g.stroke();const sp=(i%2?-1:1)*(.5/(i+1)+.08);
+  for(let k=0;k<cnt;k++){const a=t*sp+k/cnt*Math.PI*2;g.fillStyle='#9fc4e6';g.beginPath();g.arc(c+Math.cos(a)*rad,c+Math.sin(a)*rad,cnt>18?2.4:3.3,0,7);g.fill()}
+  g.fillStyle='rgba(255,255,255,.5)';g.font='10.5px system-ui';g.fillText(cnt,c,c-rad-6)})}
+const mbcv=$('#modalBohr'),mbctx=mbcv.getContext('2d');
+function drawBohr(t){drawBohrTo(bctx,340,t);if(!$('#elModal').hidden)drawBohrTo(mbctx,300,t);}
+
+/* ===================== 추출기 ===================== */
+let exBusy=false;
+function renderInv(){const v=$('#inv');v.innerHTML=SV.els.length?'':'<span class="note" style="border:none;background:none;font-weight:400;cursor:default">아직 획득한 희귀 원소가 없습니다.</span>';SV.els.forEach(s=>{const d=document.createElement('span');d.textContent=s;d.title=ELS.find(e=>e.sym===s).ko;d.onclick=()=>{selEl=ELS.find(e=>e.sym===s).z;renderPT();renderDetail()};v.appendChild(d)})}
+function extract(){AU.resume();if(exBusy)return;if(SV.rp<40){toast('연구 포인트가 부족합니다. 실험을 성공시켜 RP를 모아 보세요');AU.warn();return}exBusy=true;SV.rp-=40;stats();save();
+ const stages=['광석 채굴·파쇄','부유 선광','침출·용매 추출','전해 정제'],t0=performance.now(),D=1900;let last=-1;$('#exres').innerHTML='';
+ const tick=()=>{const k=Math.min(1,(performance.now()-t0)/D),si=Math.min(3,Math.floor(k*4));$('#exBar').style.width=(k*100)+'%';if(si!==last){last=si;$('#exStage').textContent=stages[si]+'…';[()=>AU.drop(),()=>AU.pour(),()=>AU.hiss(.5),()=>AU.burst(.4,'bandpass',180,4,.12)][si]()}
+  if(k<1){requestAnimationFrame(tick);return}
+  let tot=0;RARE.forEach(s=>tot+=TIERW[TIER[s]]);let x=R()*tot,pick=RARE[0];for(const s of RARE){x-=TIERW[TIER[s]];if(x<=0){pick=s;break}}
+  const e=ELS.find(q=>q.sym===pick),dup=has(pick),ti=TIER[pick];if(dup){SV.rp+=15}else SV.els.push(pick);save();exBusy=false;$('#exStage').textContent='';
+  $('#exres').innerHTML=`<span class="badge ${['b-info','b-ok','b-warn','b-bad'][ti]}">${TIERN[ti]}</span><b>${e.z} ${e.sym} · ${esc(e.ko)}</b> ${dup?'<span class="note">— 이미 보유한 원소입니다 (+15 RP 환급)</span>':'<span class="note">— 새 원소 획득! 주기율표와 시약 선반에 해금되었습니다.</span>'}`;
+  dup?AU.tick():AU.chime();selEl=e.z;stats();renderPT();renderDetail();renderInv();renderShelf();renderCat()};tick()}
+
+/* ===================== 불꽃 반응 ===================== */
+function renderFlameUI(){const w=$('#flSamples');w.innerHTML='';Object.keys(FLAME).forEach(k=>{const f=FLAME[k],b=document.createElement('button');b.className=S.fl.sample===k?'on':'';b.innerHTML=`${esc(f.salt)}${SV.fl[k]?'':' <span class="note">미관찰</span>'}`;b.title=f.n;b.onclick=()=>{AU.resume();pickFlame(k)};w.appendChild(b)});$('#cobaltBtn').classList.toggle('on',S.fl.cobalt)}
+function flameInfo(){const k=S.fl.sample;if(!k){$('#result').innerHTML='<span class="badge b-info">불꽃 반응</span>시료를 고르면 니크롬선에 묻혀 겉불꽃에 넣습니다. 나트륨의 강한 노란빛은 코발트 유리로 걸러 낼 수 있습니다.';return}const f=FLAME[k];
+ $('#result').innerHTML=`<span class="badge b-ok">불꽃 반응</span><b>${esc(f.n)} · ${esc(f.salt)}</b><div class="eqbig"><span class="swatch" style="background:${rgba(f.c,1)};width:16px;height:16px"></span>${esc(f.name)}</div><div class="obs"><b>방출선</b> · ${f.lines.map(x=>x+' nm').join(', ')}</div><div class="obs"><b>코발트 유리 너머</b> · <span class="swatch" style="background:${rgba(f.co,1)}"></span>${esc(f.coName)}</div><div class="exp">불꽃의 열로 들뜬 전자가 낮은 에너지 준위로 돌아오면서 원소마다 고유한 파장의 빛을 냅니다. 코발트 유리는 580~600 nm 부근의 노란빛을 흡수하므로, 나트륨이 섞여 있어도 칼륨의 보라색을 확인할 수 있습니다.</div>`}
+function pickFlame(k){S.fl.sample=k;S.fl.k=0;AU.hiss(.4);if(!SV.fl[k]){SV.fl[k]=1;SV.rp+=8;save();stats();toast(`새 불꽃색 관찰: ${FLAME[k].n} (+8 RP)`)}renderFlameUI();flameInfo();setCaption()}
+function renderSpecUI(){
+ const w=$('#specSamples');w.innerHTML='';
+ Object.keys(SPEC_DATA).forEach(sym=>{
+  const sd=SPEC_DATA[sym],b=document.createElement('button');
+  b.className=(S.spec.el===sym&&S.spec.kind!=='sun')?'on':'';
+  b.innerHTML=`<i style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${rgba(sd.c,1)};margin-right:4px"></i>${sym}`;
+  b.title=sd.n;
+  b.onclick=()=>{AU.resume();pickSpec(sym)};
+  w.appendChild(b);
+ });
+ $('#specModeEmit').classList.toggle('on',S.spec.kind==='emit');
+ $('#specModeAbs').classList.toggle('on',S.spec.kind==='abs');
+ $('#specModeSun').classList.toggle('on',S.spec.kind==='sun');
+}
+function specInfo(){
+ if(S.spec.kind==='sun'){
+  $('#result').innerHTML=`<span class="badge b-info">연속 스펙트럼</span><b>태양빛 · 연속 스펙트럼 & 프라운호퍼선</b><div class="obs">보라색(380 nm)부터 빨간색(780 nm)까지 모든 파장의 빛이 끊어짐 없이 이어지며, 태양 대기의 원소들이 특정 파장을 흡수해 생기는 검은 세로선(프라운호퍼선)이 나타납니다.</div>`;
+  return;
+ }
+ const sd=SPEC_DATA[S.spec.el]||SPEC_DATA.H,isAbs=S.spec.kind==='abs';
+ $('#result').innerHTML=`<span class="badge ${isAbs?'b-warn':'b-ok'}">${isAbs?'흡수 스펙트럼':'방출 스펙트럼'}</span><b>${esc(sd.n)} (${S.spec.el})</b><div class="eqbig">주요 방출선: ${sd.lines.map(x=>x+' nm').join(' · ')}</div><div class="obs">${esc(sd.desc)}</div><div class="exp">${isAbs?'백색광(연속 스펙트럼)이 저온의 기체를 통과할 때, 원자가 방출하는 것과 정확히 같은 파장의 빛을 흡수하여 검은 선이 나타납니다.':'방전관 속 기체 원자의 전자가 높은 에너지 준위에서 낮은 준위로 떨어지면서 에너지 차이에 해당하는 특정 파장의 빛만 방출합니다.'}</div>`;
+}
+function pickSpec(sym){
+ if(SPEC_DATA[sym])S.spec.el=sym;
+ if(S.spec.kind==='sun')S.spec.kind='emit';
+ AU.hiss(.25);renderSpecUI();specInfo();setCaption();
+}
+function setMode(m){if(S.mode===m)return;S.mode=m;S.parts=[];$$('#benchTabs button').forEach(b=>b.classList.toggle('sel',b.dataset.m===m));$('#rxControls').hidden=m!=='rx';$('#flControls').hidden=m!=='flame';$('#specControls').hidden=m!=='spec';$('#hT').parentElement.hidden=m==='spec';$('#hPHbox').hidden=$('#hGasBox').hidden=m!=='rx';$('#demoBtn').hidden=true;
+ if(m==='flame'){renderFlameUI();flameInfo()}else if(m==='spec'){renderSpecUI();specInfo()}else $('#result').innerHTML='';renderSlots();setCaption()}
+
+/* ===================== 초기화 & 이벤트 ===================== */
+function init(){
+ $('#rxFilters').innerHTML='';[['all','전체'],...Object.entries(CATS)].forEach(([k,n])=>{const b=document.createElement('button');b.textContent=n+(k==='all'?'':' '+RX.filter(r=>r.c===k).length);b.className=k===rxFilter?'sel':'';b.onclick=()=>{rxFilter=k;$$('#rxFilters button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');renderCat();AU.tick()};$('#rxFilters').appendChild(b)});
+ PTF.forEach(([k,n])=>{const b=document.createElement('button');b.textContent=n;b.className=k===ptFilter?'sel':'';b.onclick=()=>{ptFilter=k;$$('#ptFilters button').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');renderPT();AU.tick()};$('#ptFilters').appendChild(b)});
+ $('#ptLegend').innerHTML=Object.entries(ECAT).map(([k,n])=>`<span><i class="c-${k}"></i>${n}</span>`).join('')+'<span><i style="background:repeating-linear-gradient(135deg,#555 0 2px,#222 2px 4px)"></i>미획득 희귀 원소</span>';
+ $('#search').oninput=renderCat;
+ $$('#sideTabs button').forEach(b=>b.onclick=()=>{$$('#sideTabs button').forEach(x=>x.classList.toggle('sel',x===b));['cat','shelf','log'].forEach(p=>$('#pane-'+p).hidden=p!==b.dataset.p);AU.tick()});
+ $$('#benchTabs button').forEach(b=>b.onclick=()=>{AU.resume();AU.tick();setMode(b.dataset.m)});
+ $('#temp').oninput=e=>{S.temp=+e.target.value;$('#tempVal').textContent=S.temp+' °C'};
+ $('#cat').onchange=e=>{S.cat=e.target.value;AU.tick()};$('#ind').onchange=e=>{S.ind=SV.ind=e.target.value;save();AU.tick()};
+ $$('.tg').forEach(b=>b.onclick=()=>{AU.resume();const k=b.dataset.k;S.tg[k]=!S.tg[k];b.classList.toggle('on',S.tg[k]);k==='ignite'&&S.tg[k]?AU.spark():AU.tick();if(k==='electro'&&!S.run)afterItems()});
+ $('#runBtn').onclick=run;
+ $('#pauseBtn').onclick=()=>{const r=S.run;if(!r||r.phase==='done')return;r.paused=!r.paused;$('#pauseBtn').textContent=r.paused?'▶ 계속':'⏸ 일시정지';setCaption();AU.tick()};
+ $('#replayBtn').onclick=()=>{AU.resume();if(lastCfg&&S.mode==='rx'){beginRun(lastCfg);$('#pauseBtn').textContent='⏸ 일시정지';setCaption()}else toast('다시 볼 실험이 없습니다')};
+ $('#clearBtn').onclick=()=>{S.items=[];S.run=null;S.parts=[];S.selRx=null;lastCfg=null;S.temp=25;S.cat='';Object.keys(S.tg).forEach(k=>S.tg[k]=false);syncCtl();afterItems();markSel();renderPT();$('#result').innerHTML='';AU.clink()};
+ $('#ptZoomIn').onclick=()=>{AU.tick();setPtZoom(ptZoom+0.25)};
+ $('#ptZoomOut').onclick=()=>{AU.tick();setPtZoom(ptZoom-0.25)};
+ $('#ptZoomReset').onclick=()=>{AU.tick();setPtZoom(1)};
+ $('#ptScroll').addEventListener('wheel',(e)=>{if(e.ctrlKey){e.preventDefault();setPtZoom(ptZoom+(e.deltaY<0?0.15:-0.15))}},{passive:false});
+ $('#demoBtn').onclick=()=>{AU.resume();loadRx(RX.find(r=>r.id==='p2'),true)};
+ $('#cobaltBtn').onclick=()=>{S.fl.cobalt=!S.fl.cobalt;AU.clink();renderFlameUI();setCaption()};
+ $('#flOut').onclick=()=>{S.fl.sample=null;renderFlameUI();flameInfo();setCaption()};
+ $('#specModeEmit').onclick=()=>{AU.tick();S.spec.kind='emit';renderSpecUI();specInfo();setCaption()};
+ $('#specModeAbs').onclick=()=>{AU.tick();S.spec.kind='abs';renderSpecUI();specInfo();setCaption()};
+ $('#specModeSun').onclick=()=>{AU.tick();S.spec.kind='sun';renderSpecUI();specInfo();setCaption()};
+ $('#elModalClose').onclick=()=>{AU.tick();closeElModal()};
+ $('#elModal').onclick=(e)=>{if(e.target.id==='elModal')closeElModal()};
+ addEventListener('keydown',(e)=>{if(e.key==='Escape'&&!$('#elModal').hidden)closeElModal()});
+ $('#exBtn').onclick=extract;
+ const mb=$('#muteBtn'),setM=()=>{mb.textContent=SV.mute?'🔇 음소거':'🔊 소리';mb.classList.toggle('on',!SV.mute)};mb.onclick=()=>{SV.mute=!SV.mute;AU.resume();AU.setMute(SV.mute);save();setM()};AU.muted=SV.mute;setM();
+ let rs=0;$('#resetBtn').onclick=e=>{if(Date.now()-rs<3000){try{localStorage.removeItem(KEY)}catch(x){}SV={rp:120,disc:{},fl:{},els:[],logs:[],mute:SV.mute,ind:''};save();rs=0;e.target.textContent='초기화';stats();renderCat();renderShelf();renderLogs();renderPT();renderDetail();renderInv();toast('저장 데이터를 초기화했습니다')}else{rs=Date.now();e.target.textContent='한 번 더 누르면 초기화';setTimeout(()=>{e.target.textContent='초기화'},3000)}};
+ addEventListener('pointerdown',()=>AU.resume(),{passive:true});
+ S.ind=SV.ind||'';syncCtl();
+ // 첫 화면: 샘플 실험 세팅
+ const demo=RX.find(r=>r.id==='p2');S.items=demo.r.slice();S.selRx='p2';S.previewV=demo.fx.v;
+ stats();renderCat();renderShelf();renderLogs();renderPT();renderDetail();renderInv();renderSlots();setCaption();
+ $('#result').innerHTML='<span class="badge b-info">안내</span>가운데 버튼으로 샘플 실험을 바로 시연할 수 있습니다. 도감에서 반응식을 누르면 시약과 조건이 자동으로 세팅되고, 시약 선반에서 직접 조합해 새 반응을 찾아볼 수도 있습니다.';
+ function clampCam(){
+  const z=S.cam.tz,maxX=(W*(z-1))/(2*z)+80,maxY=(H*(z-1))/(2*z)+60;
+  S.cam.tx=clamp(S.cam.tx,-maxX,maxX);
+  S.cam.ty=clamp(S.cam.ty,-maxY,maxY);
+ }
+ function setCamZoom(nz,fx,fy){
+  const prev=S.cam.tz;
+  nz=clamp(Math.round(nz*100)/100,1,3.5);
+  if(fx!==undefined&&fy!==undefined){
+   const wx=(fx-W/2)/prev+(W/2+S.cam.tx);
+   const wy=(fy-H/2)/prev+(H/2+S.cam.ty);
+   S.cam.tx=wx-(fx-W/2)/nz-W/2;
+   S.cam.ty=wy-(fy-H/2)/nz-H/2;
+  }
+  S.cam.tz=nz;
+  if(nz===1){S.cam.tx=0;S.cam.ty=0}else clampCam();
+  $('#camZoomVal').textContent=Math.round(nz*100)+'%';
+  $('#camVesselFocus').classList.toggle('on',nz>1.4);
+ }
+ function focusVessel(){
+  if(S.mode==='flame'){
+   S.cam.tz=2.1;S.cam.tx=CX-W/2+20;S.cam.ty=(SY-150)-H/2;
+  }else if(S.mode==='spec'){
+   S.cam.tz=1.95;S.cam.tx=730-W/2;S.cam.ty=160-H/2;
+  }else{
+   const V=vesselNow();
+   S.cam.tz=2.15;S.cam.tx=V.cx-W/2;S.cam.ty=(V.by-V.v.h*0.52)-H/2;
+  }
+  clampCam();
+  $('#camZoomVal').textContent=Math.round(S.cam.tz*100)+'%';
+  $('#camVesselFocus').classList.add('on');
+ }
+ $('#camZoomIn').onclick=()=>{AU.tick();setCamZoom(S.cam.tz+0.35)};
+ $('#camZoomOut').onclick=()=>{AU.tick();setCamZoom(S.cam.tz-0.35)};
+ $('#camReset').onclick=()=>{AU.tick();setCamZoom(1)};
+ $('#camVesselFocus').onclick=()=>{AU.tick();if(S.cam.tz>1.4)setCamZoom(1);else focusVessel()};
+ $('#stageExpandBtn').onclick=()=>{
+  AU.tick();
+  const b=$('.bench');
+  const exp=b.classList.toggle('expanded');
+  $('#stageExpandBtn').textContent=exp?'🗗 기본 폭':'⛶ 화면 넓히기';
+  setTimeout(()=>{bgCv=null;resize()},30);
+ };
+ cv.addEventListener('wheel',(e)=>{
+  e.preventDefault();
+  const rect=cv.getBoundingClientRect();
+  const fx=(e.clientX-rect.left)/rect.width*W;
+  const fy=(e.clientY-rect.top)/rect.height*H;
+  setCamZoom(S.cam.tz+(e.deltaY<0?0.25:-0.25),fx,fy);
+ },{passive:false});
+ let drag=null;
+ cv.addEventListener('pointerdown',(e)=>{
+  if(e.button!==0)return;
+  drag={sx:e.clientX,sy:e.clientY,tx:S.cam.tx,ty:S.cam.ty};
+  cv.classList.add('panning');
+  cv.setPointerCapture(e.pointerId);
+ });
+ cv.addEventListener('pointermove',(e)=>{
+  if(!drag)return;
+  const rect=cv.getBoundingClientRect();
+  const dx=(e.clientX-drag.sx)/rect.width*W/S.cam.tz;
+  const dy=(e.clientY-drag.sy)/rect.height*H/S.cam.tz;
+  S.cam.tx=drag.tx-dx;S.cam.ty=drag.ty-dy;
+  clampCam();
+ });
+ const endDrag=()=>{drag=null;cv.classList.remove('panning')};
+ cv.addEventListener('pointerup',endDrag);
+ cv.addEventListener('pointercancel',endDrag);
+ cv.addEventListener('dblclick',()=>{AU.tick();if(S.cam.tz>1.2)setCamZoom(1);else focusVessel()});
+ resize();requestAnimationFrame(function loop(ts){drawBohr(ts/1000);requestAnimationFrame(loop)});requestAnimationFrame(frame)}
+init();
+</script>
+</body>
+</html>
